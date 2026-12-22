@@ -1,0 +1,7 @@
+dados/
+node_modules/
+chaves.env
+*.db
+*.db-*
+*.env
+!chaves.exemplo.env
