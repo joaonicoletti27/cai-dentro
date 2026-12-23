@@ -15,7 +15,7 @@ aoCarregarFeltro(() => { fundoChave = ''; pedirQuadro(); });
 
 export const corDaBola = (modo, id) => (modo === 'brasileira' ? { cor: BRASIL[id], lista: false } : { cor: CORES[id > 8 ? id - 8 : id], lista: id > 8 });
 
-export const pararSinuca = () => { j = null; anim = null; largar(); fila = []; filaDe = null; sumindo = []; esferas.clear(); };
+export const pararSinuca = () => { limparTaco(); j = null; anim = null; largar(); fila = []; filaDe = null; sumindo = []; esferas.clear(); };
 const minha = () => j && j.fase === 'jogar' && j.minhaVez && !enviado;
 const nomeBola = (id) => (id === 0 ? 'branca' : String(id));
 
@@ -184,7 +184,8 @@ function desenhar() {
     if (vez && j.alvos.includes(b.id) && !j.saida) { g.strokeStyle = '#ffc91f'; g.lineWidth = 6; g.beginPath(); g.arc(p.x, p.y, R + 7, 0, 7); g.stroke(); }
     bola(b.id, p.x, p.y);
   }
-  // O taco fica por cima das bolas: puxado enquanto miro, avançando na tacada e sumindo logo depois.
+  limparTaco();
+  // O taco fica por cima das bolas, da borda e do fundo, em uma camada do tamanho da janela: puxado enquanto miro, avançando na tacada e sumindo logo depois.
   if (vez || enviado) taco(pos, R + 16 + recuo * CURSO, 1);
   else if (anim && agora < anim.t + SOME) {
     const k = Math.max(0, (anim.t - agora) / BATE), depois = Math.max(0, (agora - anim.t) / SOME);
@@ -222,10 +223,18 @@ function anel(p) {
   g.strokeStyle = '#fff9'; g.lineWidth = 3; g.stroke();
   g.restore();
 }
+const camada = $('camada-taco'), gt = camada.getContext('2d');
+let tacoNaTela = false;
+function limparTaco() { if (tacoNaTela) { gt.setTransform(1, 0, 0, 1, 0, 0); gt.clearRect(0, 0, camada.width, camada.height); tacoNaTela = false; } }
 function taco(de, r, alfa) {
-  g.save(); g.globalAlpha = alfa; g.translate(de.x, de.y); g.rotate(angulo); g.translate(-r, 0);
-  pintarTaco(g, j.tacada?.por === 'ele' ? visual.tacoDele : visual.taco, escala);
-  g.restore();
+  const q = tela.getBoundingClientRect(), c = camada.getBoundingClientRect(), n = tela.width / q.width, w = Math.round(c.width * n), h = Math.round(c.height * n);
+  if (camada.width !== w || camada.height !== h) { camada.width = w; camada.height = h; }
+  // A mesma conta da mesa, começando onde ela está na janela.
+  gt.setTransform(escala, 0, 0, escala, (q.left - c.left) * n, (q.top - c.top) * n);
+  if (vertical) gt.transform(0, 1, -1, 0, A + 2 * B, 0);
+  gt.translate(B, B); gt.globalAlpha = alfa; gt.translate(de.x, de.y); gt.rotate(angulo); gt.translate(-r, 0);
+  pintarTaco(gt, j.tacada?.por === 'ele' ? visual.tacoDele : visual.taco, escala);
+  tacoNaTela = true;
 }
 function bola(id, x, y, sombra = true) {
   if (sombra) { g.fillStyle = '#0006'; g.beginPath(); g.ellipse(x + (vertical ? 12 : 7), y + (vertical ? -7 : 12), R * 1.02, R, 0, 0, 7); g.fill(); }
@@ -255,7 +264,7 @@ function mover(e) {
   else if (longe) angulo = Math.atan2(p.y - pos.y, p.x - pos.x);
   pedirQuadro();
 }
-tela.addEventListener('pointerdown', (e) => {
+function pegar(e) {
   if (!minha() || pegou || carga || e.button) return;
   const p = ponto(e);
   // Em cima do taco, gira ou puxa. Em qualquer outro lugar da mesa, mira.
@@ -263,6 +272,12 @@ tela.addEventListener('pointerdown', (e) => {
   pegou = { dedo: e.pointerId, ...doisLados(p), angulo, direcao: Math.atan2(p.y - pos.y, p.x - pos.x) };
   if (modoToque === 'taco') tela.style.cursor = 'grabbing';
   tela.setPointerCapture(e.pointerId); mover(e);
+}
+tela.addEventListener('pointerdown', pegar);
+// A parte do taco que passa da mesa também pode ser puxada. Botões e comandos continuam com o clique deles.
+$('jogo').addEventListener('pointerdown', (e) => {
+  if (!minha() || e.target === tela || e.target.closest('button,a,input,label,dialog,#comandos') || !noTaco(ponto(e), e.pointerType)) return;
+  e.preventDefault(); pegar(e);
 });
 tela.addEventListener('pointermove', (e) => {
   if (modoToque) { if (e.pointerId === pegou?.dedo) mover(e); }
@@ -325,3 +340,4 @@ async function tacar(forca) {
 const ajustar = () => { if (j) { medir(); pedirQuadro(); } };
 new ResizeObserver(ajustar).observe(tela.parentElement);
 addEventListener('resize', ajustar);
+addEventListener('scroll', () => { if (tacoNaTela) pedirQuadro(); }, { passive: true });
