@@ -20,15 +20,16 @@ export const ITENS = [
   ['mesa-azul', 'mesa', 'Azul Campeonato', 50000, 'Pano azul, como nas mesas de torneio.'],
   ['mesa-vinho', 'mesa', 'Vinho da Casa', 150000, 'Pano vinho e madeira escura.'],
   ['mesa-grafite', 'mesa', 'Grafite', 400000, 'Pano cinza e madeira preta.'],
-  ['fundo-casa', 'fundo', 'Boteco do Truco', 0, 'Roda de truco no boteco, no fim da tarde.'],
-  ['fundo-sinuca', 'fundo', 'Noite de Sinuca', 50000, 'O salão cheio e a bola quase caindo.'],
-  ['fundo-praia', 'fundo', 'Truco na Praia', 150000, 'Mesa na areia, com o sol se pondo no mar.'],
-  ['fundo-campo', 'fundo', 'Campo de Futebol', 400000, 'Truco na beira do campo, com pelada rolando.'],
-  ['fundo-quebrada', 'fundo', 'Quebrada Brasileira', 1000000, 'O bar da esquina com o morro ao fundo.'],
+  ['fundo-casa', 'fundo', 'Sem fundo', 0, 'A tela limpa em volta da mesa.'],
+  ['fundo-boteco', 'fundo', 'Boteco do Truco', 50000, 'Roda de truco no boteco, no fim da tarde.'],
+  ['fundo-sinuca', 'fundo', 'Noite de Sinuca', 150000, 'O salão cheio e a bola quase caindo.'],
+  ['fundo-praia', 'fundo', 'Truco na Praia', 400000, 'Mesa na areia, com o sol se pondo no mar.'],
+  ['fundo-campo', 'fundo', 'Campo de Futebol', 1000000, 'Truco na beira do campo, com pelada rolando.'],
+  ['fundo-quebrada', 'fundo', 'Quebrada Brasileira', 2500000, 'O bar da esquina com o morro ao fundo.'],
 ].map(([id, tipo, nome, preco, texto]) => ({ id, tipo, nome, preco, texto }));
 
 // Tacos, versos e fundos da primeira coleção, apagados quando a nova chegou. Os grátis só trocaram de nome.
-const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite', 'fundo-calcadao', 'fundo-azulejo', 'fundo-bandeirinhas'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro'], ['fundo-casa', 'Liso']];
+const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite', 'fundo-calcadao', 'fundo-azulejo', 'fundo-bandeirinhas'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro'], ['fundo-casa', 'Liso'], ['fundo-casa', 'Boteco do Truco']];
 
 // Os itens criados no painel são desenhados a partir destas cores e escolhas.
 export const VISUAIS = {
@@ -49,6 +50,8 @@ export class Loja {
   constructor({ banco, agora = Date.now }) {
     this.banco = banco; this.db = banco.db; this.agora = agora;
     this.db.exec("CREATE TABLE IF NOT EXISTS itens (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, nome TEXT NOT NULL, texto TEXT NOT NULL, preco INTEGER NOT NULL, ativo INTEGER NOT NULL DEFAULT 1, visual TEXT)");
+    // Só na primeira vez com o Boteco à venda: os outros fundos sobem um degrau, se o preço ainda for o de fábrica.
+    if (!this.db.prepare("SELECT 1 FROM itens WHERE id = 'fundo-boteco'").get()) for (const [id, de] of [['fundo-sinuca', 50000], ['fundo-praia', 150000], ['fundo-campo', 400000], ['fundo-quebrada', 1000000]]) this.db.prepare('UPDATE itens SET preco = ? WHERE id = ? AND preco = ?').run(ITENS.find((i) => i.id === id).preco, id, de);
     for (const i of ITENS) this.db.prepare('INSERT OR IGNORE INTO itens (id, tipo, nome, texto, preco) VALUES (?,?,?,?,?)').run(i.id, i.tipo, i.nome, i.texto, i.preco);
     for (const id of ANTIGOS) this.apagar(id);
     for (const [id, velho] of RENOMEADOS) { const i = ITENS.find((x) => x.id === id); this.db.prepare('UPDATE itens SET nome = ?, texto = ? WHERE id = ? AND nome = ?').run(i.nome, i.texto, id, velho); }

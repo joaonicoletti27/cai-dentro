@@ -48,7 +48,7 @@ export function criarLoja({ el, fichas, aviso, mandar, comConta, eu, publico }) 
       f.style.setProperty('--verso', grande ? `url(${VERSOS[i.id]})` : versoNaMesa(i.id)); n.append(f);
     } else if (i.tipo === 'mesa') { n.append(mesa(i, grande)); if (grande) n.append(naMesa(i.id, ...[{ v: '3', n: 'ouros' }, { v: 'K', n: 'paus' }, null].map((c) => carta(c)))); }
     else { // a mesa no meio e o fundo em volta, como na partida
-      n.style.setProperty('--papel', FUNDOS[i.id] ? `url(${grande ? FUNDOS[i.id] : FUNDOS[i.id].replace('.webp', '-p.webp')})` : 'none'); n.classList.toggle('cena', !FUNDOS[i.id]?.startsWith('data:'));
+      n.style.setProperty('--papel', FUNDOS[i.id] ? `url(${grande ? FUNDOS[i.id] : FUNDOS[i.id].replace('.webp', '-p.webp')})` : 'none'); n.classList.toggle('cena', !!FUNDOS[i.id]?.endsWith('.webp'));
       n.append(naMesa('mesa-casa', carta({ v: 'A', n: 'espadas' }), carta(null), carta({ v: '7', n: 'copas' }))); if (grande) n.append(mesa({ id: 'mesa-casa' }, true));
     }
     return n;

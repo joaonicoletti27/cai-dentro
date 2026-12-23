@@ -19,7 +19,7 @@ export const MESAS = {
   'mesa-grafite': { pano: '#44424a', luz: '#8b95a34d', tabela: '#525963', truco: '#85747d', madeira: ['#34302d', '#211e1c', '#121010'], veios: ['#4a444066', '#08070666'] },
 };
 export const VERSOS = { 'cartas-casa': '/img/verso-raiz.webp', 'cartas-faroeste': '/img/verso-faroeste.webp', 'cartas-shogun': '/img/verso-shogun.webp', 'cartas-reliquia': '/img/verso-reliquia.webp', 'cartas-imperial': '/img/verso-imperial.webp', 'cartas-draconica': '/img/verso-draconica.webp' };
-export const FUNDOS = { 'fundo-casa': '/img/fundo-boteco.webp', 'fundo-sinuca': '/img/fundo-sinuca.webp', 'fundo-praia': '/img/fundo-praia.webp', 'fundo-campo': '/img/fundo-campo.webp', 'fundo-quebrada': '/img/fundo-quebrada.webp' };
+export const FUNDOS = { 'fundo-casa': null, 'fundo-boteco': '/img/fundo-boteco.webp', 'fundo-sinuca': '/img/fundo-sinuca.webp', 'fundo-praia': '/img/fundo-praia.webp', 'fundo-campo': '/img/fundo-campo.webp', 'fundo-quebrada': '/img/fundo-quebrada.webp' };
 
 // Itens criados no painel: as cores e o desenho escolhidos viram o mesmo formato dos itens de cima.
 const mistura = (h, com, q) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - q) + com * q).toString(16).padStart(2, '0')).join('');
