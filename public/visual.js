@@ -18,7 +18,7 @@ export const MESAS = {
   'mesa-vinho': { pano: '#5a1a2b', luz: '#a8435c4d', tabela: '#76243a', truco: '#95304b', madeira: ['#4b2a1c', '#331a10', '#1f0e08'], veios: ['#5f362366', '#12070466'] },
   'mesa-grafite': { pano: '#44424a', luz: '#8b95a34d', tabela: '#525963', truco: '#85747d', madeira: ['#34302d', '#211e1c', '#121010'], veios: ['#4a444066', '#08070666'] },
 };
-export const VERSOS = { 'cartas-casa': '/img/verso.jpg', 'cartas-azulejo': '/img/verso-azulejo.svg', 'cartas-chita': '/img/verso-chita.svg', 'cartas-noite': '/img/verso-noite.svg' };
+export const VERSOS = { 'cartas-casa': '/img/verso-raiz.webp', 'cartas-faroeste': '/img/verso-faroeste.webp', 'cartas-shogun': '/img/verso-shogun.webp', 'cartas-reliquia': '/img/verso-reliquia.webp', 'cartas-imperial': '/img/verso-imperial.webp', 'cartas-draconica': '/img/verso-draconica.webp' };
 export const FUNDOS = { 'fundo-casa': null, 'fundo-calcadao': '/img/fundo-calcadao.svg', 'fundo-azulejo': '/img/fundo-azulejo.svg', 'fundo-bandeirinhas': '/img/fundo-bandeirinhas.svg' };
 
 // Itens criados no painel: as cores e o desenho escolhidos viram o mesmo formato dos itens de cima.
@@ -120,8 +120,9 @@ export function pintarMesa({ largura, altura, escala, vertical = false, modo, it
 // Troca a aparência da página: verso das cartas, pano do truco, taco dos comandos e fundo de jogo.
 const url = (f) => (f ? `url(${f})` : '');
 const por = (n, nome, valor) => (valor ? n.style.setProperty(nome, valor) : n.style.removeProperty(nome));
+const baixados = new Set(), baixar = (f) => { if (f && !baixados.has(f)) { baixados.add(f); new Image().src = f; } };
 export function vestir(usa, usaDele) {
-  fotoDoTaco(usa?.taco); fotoDoTaco(usaDele?.taco); // já baixa antes da primeira tacada
+  fotoDoTaco(usa?.taco); fotoDoTaco(usaDele?.taco); for (const u of [usa, usaDele]) baixar(VERSOS[u?.cartas]); // já baixa antes de aparecer
   const $ = (id) => document.getElementById(id), t = TACOS[usa?.taco] ?? TACOS['taco-casa'], jogo = $('jogo');
   por(jogo, '--verso', url(VERSOS[usa?.cartas])); for (const id of ['mao-dele', 'mesa-ele']) por($(id), '--verso', url(VERSOS[usaDele?.cartas] ?? VERSOS['cartas-casa']));
   vestirFeltro(document.querySelector('#truco .feltro'), usa?.mesa);

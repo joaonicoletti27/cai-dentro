@@ -10,10 +10,12 @@ export const ITENS = [
   ['taco-bone', 'taco', 'Bone', 400000, 'Cabo de osso entalhado, com faixa gravada.'],
   ['taco-royal', 'taco', 'Royal Lendário', 1000000, 'Coroa e espirais douradas, com uma pedra de fogo.'],
   ['taco-eclipse', 'taco', 'Eclipse Mítico', 2500000, 'Garras de metal escuro em volta de cristais roxos.'],
-  ['cartas-casa', 'cartas', 'Cai Dentro', 0, 'O verso laranja da casa.'],
-  ['cartas-azulejo', 'cartas', 'Azulejo', 50000, 'Azul e branco, como parede de boteco antigo.'],
-  ['cartas-chita', 'cartas', 'Chita', 150000, 'Florido e colorido, como toalha de festa.'],
-  ['cartas-noite', 'cartas', 'Noite de Ouro', 400000, 'Preto com desenho dourado.'],
+  ['cartas-casa', 'cartas', 'Raiz', 0, 'Azul e creme, como baralho de avô.'],
+  ['cartas-faroeste', 'cartas', 'Faroeste', 50000, 'Couro, corda e ferradura da sorte.'],
+  ['cartas-shogun', 'cartas', 'Shogun', 150000, 'Duas carpas entre ondas e o sol vermelho.'],
+  ['cartas-reliquia', 'cartas', 'Relíquia', 400000, 'Caveiras em gravura antiga.'],
+  ['cartas-imperial', 'cartas', 'Imperial', 1000000, 'Coroa e leões dourados sobre preto.'],
+  ['cartas-draconica', 'cartas', 'Dracônica', 2500000, 'Dois dragões em volta de uma ametista.'],
   ['mesa-casa', 'mesa', 'Verde Clássico', 0, 'Pano verde e madeira avermelhada.'],
   ['mesa-azul', 'mesa', 'Azul Campeonato', 50000, 'Pano azul, como nas mesas de torneio.'],
   ['mesa-vinho', 'mesa', 'Vinho da Casa', 150000, 'Pano vinho e madeira escura.'],
@@ -24,8 +26,8 @@ export const ITENS = [
   ['fundo-bandeirinhas', 'fundo', 'Bandeirinhas', 400000, 'Clima de festa junina o ano todo.'],
 ].map(([id, tipo, nome, preco, texto]) => ({ id, tipo, nome, preco, texto }));
 
-// Tacos da primeira coleção, apagados quando a nova chegou.
-const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao'];
+// Tacos e versos da primeira coleção, apagados quando a nova chegou. Os grátis só trocaram de nome.
+const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro']];
 
 // Os itens criados no painel são desenhados a partir destas cores e escolhas.
 export const VISUAIS = {
@@ -48,7 +50,7 @@ export class Loja {
     this.db.exec("CREATE TABLE IF NOT EXISTS itens (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, nome TEXT NOT NULL, texto TEXT NOT NULL, preco INTEGER NOT NULL, ativo INTEGER NOT NULL DEFAULT 1, visual TEXT)");
     for (const i of ITENS) this.db.prepare('INSERT OR IGNORE INTO itens (id, tipo, nome, texto, preco) VALUES (?,?,?,?,?)').run(i.id, i.tipo, i.nome, i.texto, i.preco);
     for (const id of ANTIGOS) this.apagar(id);
-    this.db.prepare("UPDATE itens SET nome = ?, texto = ? WHERE id = 'taco-casa' AND nome = 'Taco da Casa'").run(ITENS[0].nome, ITENS[0].texto);
+    for (const [id, velho] of RENOMEADOS) { const i = ITENS.find((x) => x.id === id); this.db.prepare('UPDATE itens SET nome = ?, texto = ? WHERE id = ? AND nome = ?').run(i.nome, i.texto, id, velho); }
     // Frases antigas dos fundos, de quando eles apareciam no site inteiro. O que o dono já mudou fica como está.
     for (const [id, velha] of [['fundo-azulejo', 'Azulejo azul por trás das páginas.'], ['fundo-casa', 'Sem desenho, só a cor do tema.']]) this.db.prepare('UPDATE itens SET texto = ? WHERE id = ? AND texto = ?').run(ITENS.find((i) => i.id === id).texto, id, velha);
     this.carregar();

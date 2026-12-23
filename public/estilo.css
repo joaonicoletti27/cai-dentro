@@ -61,7 +61,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .mao .carta{transform:rotate(var(--g,0deg));transform-origin:50% 150%;margin-inline:-4px}#mao-dele .carta{margin-inline:calc(var(--c)*-.13)}
 .carta{width:var(--c);height:calc(var(--c)*1.4);border:0;padding:0;min-height:0;border-radius:9px;background:#f8f4ec;box-shadow:0 4px 9px #0008;color:#17120f;flex:none;display:block;overflow:hidden}.carta:disabled{opacity:1;cursor:default}button.carta{transition:transform .12s}button.carta:hover:not(:disabled){transform:translateY(-10px)}.carta svg{width:100%;height:100%;stroke:none;fill:currentColor;font-family:Rockwell,"Roboto Slab",Georgia,serif;font-weight:700}
 .copas,.ouros{color:#cc1a12}.quatro .ouros{color:#1457b8}.quatro .paus{color:#0b7a3b}
-.manilha{box-shadow:0 0 0 4px var(--laranja),0 4px 9px #0008}.verso,.baralho{background:var(--verso,url(/img/verso.jpg)) center/100% 100%;border:4px solid #f8f4ec}
+.manilha{box-shadow:0 0 0 4px var(--laranja),0 4px 9px #0008}.verso,.baralho{background:var(--verso,url(/img/verso-raiz.webp)) center/100% 100%}
 .baralho{width:var(--c);height:calc(var(--c)*1.4);border-radius:9px;box-shadow:-2px 3px 0 #d9d2c5,-4px 6px 0 #f8f4ec,-6px 9px 0 #d9d2c5,-7px 14px 12px #0009}
 .centro{--c:calc(var(--m)*.78);display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}.monte,.jogadas{display:flex;gap:18px;text-align:center}.jogadas{grid-column:2;min-width:calc(var(--c)*2 + 18px)}.monte{padding-left:5%}.jogadas .carta{transform:rotate(-3deg)}.jogadas>div+div .carta{transform:rotate(4deg)}.jogadas>div{width:var(--c)}.vazia{height:calc(var(--c)*1.4)}.vazia+.etiqueta{visibility:hidden}.jogadas>div:has(.vazia) .etiqueta,.sem-vira .monte{visibility:hidden}
 .etiqueta{display:block;width:var(--c);margin-top:7px;background:#04200fcc;border-radius:16px;padding:1px 8px;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -118,7 +118,7 @@ dialog{border:0;border-radius:18px;background:var(--cartao);color:var(--tinta);w
 .feltro>:not(.estampa):not(.grito){position:relative}
 
 /* cartas em movimento */
-.carta{position:relative}.carta::after{content:"";position:absolute;inset:0;opacity:0;background:var(--verso,url(/img/verso.jpg)) center/100% 100%;border:4px solid #f8f4ec;border-radius:9px;pointer-events:none}
+.carta{position:relative}.carta::after{content:"";position:absolute;inset:0;opacity:0;background:var(--verso,url(/img/verso-raiz.webp)) center/100% 100%;border-radius:9px;pointer-events:none}
 #mesa-eu,#mesa-ele{position:relative}.impacto{opacity:0;position:absolute;inset:0;border:3px solid #fff8;border-radius:12px;pointer-events:none}
 .ganhou{animation:ganhou .45s .5s both}.perdeu{animation:perdeu .35s .5s both}@keyframes ganhou{to{box-shadow:0 0 0 4px #ffd23f,0 0 34px 8px #ffd23f99;scale:1.12}}@keyframes perdeu{to{filter:brightness(.55)}}
 .recado{font-size:18px}.recado.depois,.rodadas .nova{animation:surge .25s .5s both}@keyframes surge{from{opacity:0;scale:.6}}
