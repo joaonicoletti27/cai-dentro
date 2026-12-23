@@ -20,14 +20,15 @@ export const ITENS = [
   ['mesa-azul', 'mesa', 'Azul Campeonato', 50000, 'Pano azul, como nas mesas de torneio.'],
   ['mesa-vinho', 'mesa', 'Vinho da Casa', 150000, 'Pano vinho e madeira escura.'],
   ['mesa-grafite', 'mesa', 'Grafite', 400000, 'Pano cinza e madeira preta.'],
-  ['fundo-casa', 'fundo', 'Liso', 0, 'Sem desenho em volta da mesa.'],
-  ['fundo-calcadao', 'fundo', 'Calçadão', 50000, 'As ondas do calçadão de Copacabana.'],
-  ['fundo-azulejo', 'fundo', 'Parede de Boteco', 150000, 'Azulejo azul e branco em volta da mesa.'],
-  ['fundo-bandeirinhas', 'fundo', 'Bandeirinhas', 400000, 'Clima de festa junina o ano todo.'],
+  ['fundo-casa', 'fundo', 'Boteco do Truco', 0, 'Roda de truco no boteco, no fim da tarde.'],
+  ['fundo-sinuca', 'fundo', 'Noite de Sinuca', 50000, 'O salão cheio e a bola quase caindo.'],
+  ['fundo-praia', 'fundo', 'Truco na Praia', 150000, 'Mesa na areia, com o sol se pondo no mar.'],
+  ['fundo-campo', 'fundo', 'Campo de Futebol', 400000, 'Truco na beira do campo, com pelada rolando.'],
+  ['fundo-quebrada', 'fundo', 'Quebrada Brasileira', 1000000, 'O bar da esquina com o morro ao fundo.'],
 ].map(([id, tipo, nome, preco, texto]) => ({ id, tipo, nome, preco, texto }));
 
-// Tacos e versos da primeira coleção, apagados quando a nova chegou. Os grátis só trocaram de nome.
-const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro']];
+// Tacos, versos e fundos da primeira coleção, apagados quando a nova chegou. Os grátis só trocaram de nome.
+const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite', 'fundo-calcadao', 'fundo-azulejo', 'fundo-bandeirinhas'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro'], ['fundo-casa', 'Liso']];
 
 // Os itens criados no painel são desenhados a partir destas cores e escolhas.
 export const VISUAIS = {
@@ -51,8 +52,6 @@ export class Loja {
     for (const i of ITENS) this.db.prepare('INSERT OR IGNORE INTO itens (id, tipo, nome, texto, preco) VALUES (?,?,?,?,?)').run(i.id, i.tipo, i.nome, i.texto, i.preco);
     for (const id of ANTIGOS) this.apagar(id);
     for (const [id, velho] of RENOMEADOS) { const i = ITENS.find((x) => x.id === id); this.db.prepare('UPDATE itens SET nome = ?, texto = ? WHERE id = ? AND nome = ?').run(i.nome, i.texto, id, velho); }
-    // Frases antigas dos fundos, de quando eles apareciam no site inteiro. O que o dono já mudou fica como está.
-    for (const [id, velha] of [['fundo-azulejo', 'Azulejo azul por trás das páginas.'], ['fundo-casa', 'Sem desenho, só a cor do tema.']]) this.db.prepare('UPDATE itens SET texto = ? WHERE id = ? AND texto = ?').run(ITENS.find((i) => i.id === id).texto, id, velha);
     this.carregar();
   }
   carregar() { this.itens = this.db.prepare('SELECT * FROM itens ORDER BY preco, rowid').all().map((i) => ({ ...i, ativo: !!i.ativo, visual: i.visual ? JSON.parse(i.visual) : null })); }
