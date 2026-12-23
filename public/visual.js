@@ -120,11 +120,13 @@ export function pintarMesa({ largura, altura, escala, vertical = false, modo, it
 // Troca a aparência da página: verso das cartas, pano do truco, taco dos comandos e fundo de jogo.
 const url = (f) => (f ? `url(${f})` : '');
 const por = (n, nome, valor) => (valor ? n.style.setProperty(nome, valor) : n.style.removeProperty(nome));
-const baixados = new Set(), baixar = (f) => { if (f && !baixados.has(f)) { baixados.add(f); new Image().src = f; } };
+// Na mesa a carta é pequena: usa uma cópia já reduzida, senão o desenho fino vira granulado.
+export const versoNaMesa = (id) => { const f = VERSOS[id]; return !f ? '' : f.startsWith('data:') ? url(f) : `image-set(url(${f.replace('.webp', '-p.webp')}) 1x, url(${f.replace('.webp', '-m.webp')}) 2x)`; };
+const baixados = new Set(), baixar = (f) => { if (f && !f.startsWith('data:') && !baixados.has(f)) { baixados.add(f); new Image().src = f.replace('.webp', devicePixelRatio > 1 ? '-m.webp' : '-p.webp'); } };
 export function vestir(usa, usaDele) {
-  fotoDoTaco(usa?.taco); fotoDoTaco(usaDele?.taco); for (const u of [usa, usaDele]) baixar(VERSOS[u?.cartas]); // já baixa antes de aparecer
+  fotoDoTaco(usa?.taco); fotoDoTaco(usaDele?.taco); baixar(VERSOS[usa?.cartas]); // já baixa antes de aparecer
   const $ = (id) => document.getElementById(id), t = TACOS[usa?.taco] ?? TACOS['taco-casa'], jogo = $('jogo');
-  por(jogo, '--verso', url(VERSOS[usa?.cartas])); for (const id of ['mao-dele', 'mesa-ele']) por($(id), '--verso', url(VERSOS[usaDele?.cartas] ?? VERSOS['cartas-casa']));
+  por(jogo, '--verso', versoNaMesa(usa?.cartas)); // o baralho inteiro, só na tela de quem usa
   vestirFeltro(document.querySelector('#truco .feltro'), usa?.mesa);
   for (const [n, c] of [['--t1', t.madeira[0]], ['--t2', t.madeira[1]], ['--t3', t.ponta]]) por($('sinuca'), n, c);
   // O fundo veste só a tela da partida: páginas, loja e resultado ficam sempre lisos.

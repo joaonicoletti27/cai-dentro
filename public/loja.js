@@ -3,7 +3,7 @@ import { criarEsfera, pintarEsfera } from './esfera.js';
 import { corDaBola } from './sinuca.js';
 import { carta } from './truco.js';
 import { tocar } from './som.js';
-import { B, TACO, TACOS, VERSOS, FUNDOS, aoCarregarFeltro, pintarMesa, pintarTaco, vestirFeltro } from './visual.js';
+import { B, TACO, TACOS, VERSOS, FUNDOS, aoCarregarFeltro, pintarMesa, pintarTaco, versoNaMesa, vestirFeltro } from './visual.js';
 const $ = (id) => document.getElementById(id);
 
 // Loja (só o que ainda dá para comprar) e inventário (tudo o que é da pessoa).
@@ -45,7 +45,7 @@ export function criarLoja({ el, fichas, aviso, mandar, comConta, eu, publico }) 
     if (i.tipo === 'taco') n.append(taco(i, grande));
     else if (i.tipo === 'cartas') {
       const cs = [null, null, ...(grande ? [{ v: 'A', n: 'espadas' }, { v: '7', n: 'copas' }] : [null])].map((c) => carta(c)), f = naMesa('mesa-casa', ...cs);
-      f.style.setProperty('--verso', `url(${VERSOS[i.id]})`); n.append(f);
+      f.style.setProperty('--verso', grande ? `url(${VERSOS[i.id]})` : versoNaMesa(i.id)); n.append(f);
     } else if (i.tipo === 'mesa') { n.append(mesa(i, grande)); if (grande) n.append(naMesa(i.id, ...[{ v: '3', n: 'ouros' }, { v: 'K', n: 'paus' }, null].map((c) => carta(c)))); }
     else { // a mesa no meio e o fundo em volta, como na partida
       n.style.setProperty('--papel', FUNDOS[i.id] ? `url(${FUNDOS[i.id]})` : 'none');
@@ -58,7 +58,7 @@ export function criarLoja({ el, fichas, aviso, mandar, comConta, eu, publico }) 
 
   // ---------- comprar e usar ----------
   const preco = (i) => (tem(i) ? 'Já é seu' : `${fichas(i.preco)} fichas`);
-  const ONDE = { taco: 'Seu adversário também vê o seu taco. A mira e a força são iguais em todos.', cartas: 'Muda só o verso. A frente continua igual, fácil de ler. Seu adversário vê o verso nas suas cartas.', mesa: 'Vale para a sinuca e para o truco. Só você vê; o adversário continua com a mesa dele.', fundo: 'Aparece em volta da mesa, só durante a partida, no truco e na sinuca. Só você vê.' };
+  const ONDE = { taco: 'Seu adversário também vê o seu taco. A mira e a força são iguais em todos.', cartas: 'Muda só o verso. A frente continua igual, fácil de ler. Vale para o baralho inteiro na sua tela. Só você vê; o adversário continua com o baralho dele.', mesa: 'Vale para a sinuca e para o truco. Só você vê; o adversário continua com a mesa dele.', fundo: 'Aparece em volta da mesa, só durante a partida, no truco e na sinuca. Só você vê.' };
   async function usar(i) { try { await mandar('usar', { item: i.id }); tocar('aceitar', { forca: 0.6 }); return true; } catch (e) { aviso(e.message); } }
   const usarAgora = (i) => el('button', { type: 'button', className: 'forte', textContent: 'Usar agora', onclick: async (e) => { e.target.disabled = true; if (await usar(i)) { $('d-item').close(); aviso(`${i.nome} está em uso.`); } else e.target.disabled = false; } });
   function comprarBotao(i) {

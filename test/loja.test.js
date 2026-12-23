@@ -76,7 +76,7 @@ test('pelo site: comprar, usar e o adversário ver o meu taco', async () => {
     assert.equal(estado.Ana.eu.recarga, SALDO_INICIAL - 150000);
     await a('mesa', { modo: 'bola8', entrada: 25 }); await b('mesa', { modo: 'bola8', entrada: 25 });
     await ate(() => estado.Beto?.jogo && estado.Ana.jogo);
-    assert.equal(estado.Beto.jogo.usaDele.taco, 'taco-shadow'); assert.equal(estado.Ana.jogo.usaDele.taco, 'taco-casa');
+    assert.deepEqual(estado.Beto.jogo.usaDele, { taco: 'taco-shadow' }); assert.deepEqual(estado.Ana.jogo.usaDele, { taco: 'taco-casa' }); // verso, mesa e fundo não saem para o outro
     // Durante a tacada, cada lado sabe de quem é o taco que aparece.
     const quem = estado.Ana.jogo.minhaVez ? 'Ana' : 'Beto', outro = quem === 'Ana' ? 'Beto' : 'Ana', g = estado[quem].jogo, branca = g.bolas.find((x) => x.id === 0);
     assert.equal(await (quem === 'Ana' ? a : b)('jogada', { seq: g.seq, tipo: 'tacar', angulo: 0, forca: 0.3, x: branca.x, y: branca.y, ex: 0, ey: 0 }), 200);

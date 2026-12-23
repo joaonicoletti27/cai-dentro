@@ -17,8 +17,9 @@ import { FAIXAS, NOMES_SALAS, SALAS, TEMPOS, chaveNick, custo, fimDoMes, mesDe, 
 
 const ARQUIVOS = {
   '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/tema.js': ['tema.js', 'text/javascript'], '/avatar.js': ['avatar.js', 'text/javascript'], '/conta.js': ['conta.js', 'text/javascript'], '/amigos.js': ['amigos.js', 'text/javascript'], '/admin.js': ['admin.js', 'text/javascript'], '/torneios.js': ['torneios.js', 'text/javascript'], '/loja.js': ['loja.js', 'text/javascript'], '/visual.js': ['visual.js', 'text/javascript'], '/som.js': ['som.js', 'text/javascript'], '/sintese.js': ['sintese.js', 'text/javascript'], '/sinuca.js': ['sinuca.js', 'text/javascript'], '/truco.js': ['truco.js', 'text/javascript'], '/esfera.js': ['esfera.js', 'text/javascript'],
+  '/img/verso.jpg': ['img/verso-raiz.webp', 'image/webp'], // endereço antigo: janelas abertas antes da troca ainda pedem
   '/fisica.js': ['fisica.js', 'text/javascript'], '/estilo.css': ['estilo.css', 'text/css'],
-  ...Object.fromEntries(['capa.jpg', 'capa-celular.jpg', 'podio-truco.jpg', 'podio-truco-celular.jpg', 'podio-sinuca.jpg', 'podio-sinuca-celular.jpg', 'coroa.webp', ...['classico', 'premium', 'shadow', 'bone', 'royal', 'eclipse'].map((t) => `taco-${t}.webp`), 'truco.jpg', 'sinuca.jpg', ...['raiz', 'faroeste', 'shogun', 'reliquia', 'imperial', 'draconica'].map((v) => `verso-${v}.webp`), 'feltro.jpg', 'logo.png', 'logo-mesa.png', ...['paulista', 'mineiro', 'bola8', 'bola9', 'brasileira'].flatMap((m) => [`sala-${m}.jpg`, `sala-${m}-celular.jpg`, `foto-${m}.jpg`])].map((n) => ['/img/' + n, ['img/' + n, n.endsWith('png') ? 'image/png' : n.endsWith('webp') ? 'image/webp' : 'image/jpeg']])),
+  ...Object.fromEntries(['capa.jpg', 'capa-celular.jpg', 'podio-truco.jpg', 'podio-truco-celular.jpg', 'podio-sinuca.jpg', 'podio-sinuca-celular.jpg', 'coroa.webp', ...['classico', 'premium', 'shadow', 'bone', 'royal', 'eclipse'].map((t) => `taco-${t}.webp`), 'truco.jpg', 'sinuca.jpg', ...['raiz', 'faroeste', 'shogun', 'reliquia', 'imperial', 'draconica'].flatMap((v) => [`verso-${v}.webp`, `verso-${v}-p.webp`, `verso-${v}-m.webp`]), 'feltro.jpg', 'logo.png', 'logo-mesa.png', ...['paulista', 'mineiro', 'bola8', 'bola9', 'brasileira'].flatMap((m) => [`sala-${m}.jpg`, `sala-${m}-celular.jpg`, `foto-${m}.jpg`])].map((n) => ['/img/' + n, ['img/' + n, n.endsWith('png') ? 'image/png' : n.endsWith('webp') ? 'image/webp' : 'image/jpeg']])),
   ...Object.fromEntries(CAPAS.flatMap((c) => [`torneio-${c}.jpg`, `torneio-${c}-p.jpg`]).map((n) => ['/img/' + n, ['img/' + n, 'image/jpeg']])),
   ...Object.fromEntries(['fundo-calcadao', 'fundo-azulejo', 'fundo-bandeirinhas', 'av-robo', ...Array.from({ length: AVATARES }, (_, i) => 'av-' + (i + 1))].map((n) => [`/img/${n}.svg`, [`img/${n}.svg`, 'image/svg+xml']])),
 };
@@ -75,7 +76,7 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
       const g = p.jogo, j = g.jogadores.indexOf(p), outro = g.jogadores[1 - j];
       jogo = {
         ...g.partida.visao(j), id: g.id, numero: g.numero, treino: g.treino, entrada: g.entrada, premio: g.entrada ? premio(g.entrada) : 0, custo: g.entrada ? custo(g.entrada) : 0, torneio: g.torneio ? { id: g.torneio.id, nome: g.torneio.nome, fase: g.torneio.fase, ...g.desfecho?.[p.id] } : null, resultado: g.ganhos?.[p.id] ?? null,
-        adversario: outro?.nome ?? 'Robô do Boteco', fotoDele: outro ? outro.foto : 'av-robo', usaDele: outro ? { taco: outro.usa.taco, cartas: outro.usa.cartas } : null,
+        adversario: outro?.nome ?? 'Robô do Boteco', fotoDele: outro ? outro.foto : 'av-robo', usaDele: outro ? { taco: outro.usa.taco } : null, // só o taco é visto pelos dois; verso, mesa e fundo são de quem usa
         caiu: !!outro && outro.conexoes.size === 0,
         resta: g.prazo ? Math.max(0, g.prazo - Date.now()) : null, total: g.sinuca ? T.tacada : T.jogada,
       };
