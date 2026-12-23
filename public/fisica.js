@@ -15,6 +15,11 @@ export const forcaPara = (v) => Math.max(0.05, Math.min(1, (Math.max(0, v - MINI
 export const CICLO = 3000, FRACA = 0.05;
 export function forcaEm(ms) { const k = (Math.max(0, ms) % CICLO) / CICLO; return FRACA + (1 - FRACA) * (k < 0.5 ? 2 * k : 2 - 2 * k); }
 // O começo do movimento decide: mais para trás do que para o lado puxa; o resto só gira a mira.
+// Mira: mexendo devagar, o taco gira só uma parte do que o dedo andou (ajuste fino); rápido, acompanha por inteiro.
+// Perto da branca, onde um pixel é um ângulo enorme, o ajuste fino é menor ainda. `rapidez` em px por segundo, `longe` em px até a branca.
+export const FINA = 0.22;
+export function ganhoDaMira(rapidez, longe) { const k = Math.max(0, Math.min(1, (rapidez - 80) / 620)); const fino = FINA * Math.min(1, longe / 180); return fino + (1 - fino) * k * k * (3 - 2 * k); }
+export const voltaCurta = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const gestoDoTaco = (atras, lado) => (atras > Math.abs(lado) ? 'puxar' : 'girar');
 
 // Efeito: ey é bater em cima (positivo, segue) ou embaixo (negativo, volta); ex abre ou fecha o ângulo na tabela.

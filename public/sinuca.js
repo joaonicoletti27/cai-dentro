@@ -2,12 +2,12 @@ import { tocar } from './som.js';
 import { criarEsfera, rolarEsfera, pintarEsfera } from './esfera.js';
 import { B, MESAS, aoCarregarFeltro, pintarMesa, pintarTaco, TACO } from './visual.js';
 import { cair, buracoDe, tamanhoEm, QUADRO } from './queda.js';
-import { L, A, R, DT, LINHA, BOCA, bater, passo, novosEventos, parado, podeFicar, mirar, forcaEm, gestoDoTaco } from './fisica.js';
+import { L, A, R, DT, LINHA, BOCA, bater, passo, novosEventos, parado, podeFicar, mirar, forcaEm, gestoDoTaco, ganhoDaMira, voltaCurta } from './fisica.js';
 const $ = (id) => document.getElementById(id), tela = $('pano'), g = tela.getContext('2d');
 const CORES = ['#fbf7ec', '#f5b400', '#1550b5', '#d8141c', '#5b2a8f', '#f56a00', '#0b6b38', '#7c2a16', '#17120f'];
 const BRASIL = ['#fbf7ec', '#d8141c', '#f5b400', '#0b7a34', '#83401a', '#1550b5', '#ee84a5', '#17120f'];
 const BATE = 130, SOME = 260, CURSO = 330; // avanço do taco e sumiço (ms), recuo máximo do taco na mesa
-let j = null, jogar = null, bolas = [], angulo = 0, pos = null, anim = null, modoToque = null, vertical = false, escala = 1, enviado = false, quadro = 0, fundo = null, fundoChave = '', ef = { x: 0, y: 0 }, recuo = 0, carga = null, disparo = null, ultimoRecuo = 0, pegou = null, esferas = new Map(), sumindo = [], nomes = ['', ''];
+let j = null, jogar = null, bolas = [], angulo = 0, alvoMira = 0, pos = null, anim = null, modoToque = null, vertical = false, escala = 1, enviado = false, quadro = 0, fundo = null, fundoChave = '', ef = { x: 0, y: 0 }, recuo = 0, carga = null, disparo = null, ultimoRecuo = 0, pegou = null, esferas = new Map(), sumindo = [], nomes = ['', ''];
 const calha = $('canaleta'), gc = calha.getContext('2d');
 let fila = [], filaDe = null, antesQuadro = 0;
 let visual = {};
@@ -49,6 +49,7 @@ export function desenharSinuca(novo, enviar, quem, aparencia) {
       const a = bolas.filter((b) => j.alvos.includes(b.id)).sort((p, q) => Math.hypot(p.x - pos.x, p.y - pos.y) - Math.hypot(q.x - pos.x, q.y - pos.y))[0];
       if (a) angulo = Math.atan2(a.y - pos.y, a.x - pos.x);
     }
+    alvoMira = angulo;
   }
   $('comandos').classList.toggle('parado', !minha());
   for (const c of $('comandos').querySelectorAll('button')) c.disabled = !minha();
@@ -167,6 +168,10 @@ function desenhar() {
   if (vertical) g.transform(0, 1, -1, 0, A + 2 * B, 0);
   g.translate(B, B);
   const vez = minha();
+  // O taco desliza até a mira pedida. A tacada sai sempre no ângulo que está na tela; puxando, a mira fica parada.
+  let girando = false;
+  if (vez && !carga) { const falta = voltaCurta(alvoMira - angulo); girando = Math.abs(falta) > 2e-5; angulo = girando ? angulo + falta * (1 - Math.exp(-Math.min(dt, 0.02) / 0.045)) : alvoMira; }
+  else alvoMira = angulo;
   if (vez) {
     if (j.naMao === 'saida') { g.fillStyle = '#ffffff1c'; g.fillRect(0, 0, LINHA, A); }
     const dx = Math.cos(angulo), dy = Math.sin(angulo), m = mirar(bolas, pos.x, pos.y, dx, dy), fx = pos.x + dx * m.d, fy = pos.y + dy * m.d;
@@ -194,7 +199,7 @@ function desenhar() {
   if (carga) mostrarForca(forcaEm(agora - carga.t));
   if (carga || disparo !== null) anel(disparo ?? forcaEm(agora - carga.t));
   const mexe = desenharCalha(dt);
-  if (anim || mexe || sumindo.length || carga) pedirQuadro();
+  if (anim || mexe || sumindo.length || carga || girando) pedirQuadro();
 }
 // A bola dentro da caçapa: rola com o movimento, fica menor e mais escura, e a beirada passa a cobrir quem já desceu.
 function naCacapa(s, k) {
@@ -249,9 +254,19 @@ const umPx = () => ((vertical ? A : L) + 2 * B) / (tela.clientWidth || 1); // qu
 const doisLados = (p) => { const x = p.x - pos.x, y = p.y - pos.y, c = Math.cos(angulo), s = Math.sin(angulo); return { atras: -(x * c + y * s), lado: y * c - x * s }; };
 const noTaco = (p, tipo) => { const { atras, lado } = doisLados(p); return atras > R && atras < R + 16 + TACO && Math.abs(lado) < (tipo === 'mouse' ? Math.max(30, 12 * umPx()) : Math.max(60, 24 * umPx())); };
 const naBranca = (p) => j.naMao && Math.hypot(p.x - pos.x, p.y - pos.y) < R * 2.2;
+const paraOnde = (p) => Math.atan2(p.y - pos.y, p.x - pos.x);
+// Soma o giro do dedo em volta da branca, com o ganho da rapidez. O que sobra de cada passo não se perde.
+function girarCom(p, quando) {
+  const a = pegou.antes, px = Math.hypot(p.x - a.x, p.y - a.y) / umPx(), longe = Math.hypot(p.x - pos.x, p.y - pos.y);
+  if (!px) return;
+  pegou.rapidez += (px / Math.max(0.004, (quando - a.t) / 1000) - pegou.rapidez) * 0.4;
+  pegou.andou += px;
+  if (longe > R && Math.hypot(a.x - pos.x, a.y - pos.y) > R) alvoMira += voltaCurta(paraOnde(p) - paraOnde(a)) * ganhoDaMira(pegou.rapidez, longe / umPx());
+  pegou.antes = { ...p, t: quando };
+}
 function mover(e) {
   if (!minha()) return;
-  const p = ponto(e), longe = Math.hypot(p.x - pos.x, p.y - pos.y) > R;
+  const p = ponto(e);
   if (modoToque === 'taco') {
     // Ainda não se sabe se é para girar ou puxar: espera o movimento ficar claro.
     const d = doisLados(p), atras = d.atras - pegou.atras, lado = d.lado - pegou.lado;
@@ -259,9 +274,8 @@ function mover(e) {
     modoToque = gestoDoTaco(atras, lado);
   }
   if (modoToque === 'puxar') return puxar((doisLados(p).atras - pegou.atras) / umPx(), (doisLados(p).atras - pegou.atras) / CURSO, e.timeStamp);
-  if (modoToque === 'girar') { if (longe) angulo = pegou.angulo + Math.atan2(p.y - pos.y, p.x - pos.x) - pegou.direcao; }
+  if (modoToque === 'girar' || modoToque === 'mira') girarCom(p, e.timeStamp);
   else if (modoToque === 'branca') { if (podeFicar(bolas, p.x, p.y, j.naMao)) pos = p; }
-  else if (longe) angulo = Math.atan2(p.y - pos.y, p.x - pos.x);
   pedirQuadro();
 }
 function pegar(e) {
@@ -269,7 +283,9 @@ function pegar(e) {
   const p = ponto(e);
   // Em cima do taco, gira ou puxa. Em qualquer outro lugar da mesa, mira.
   modoToque = naBranca(p) ? 'branca' : noTaco(p, e.pointerType) ? 'taco' : 'mira';
-  pegou = { dedo: e.pointerId, ...doisLados(p), angulo, direcao: Math.atan2(p.y - pos.y, p.x - pos.x) };
+  pegou = { dedo: e.pointerId, ...doisLados(p), antes: { ...p, t: e.timeStamp }, rapidez: 0, andou: 0 };
+  // Tocar longe da linha aponta para lá. Perto dela, só ajusta, para não perder a mira já feita.
+  if (modoToque === 'mira' && Math.abs(voltaCurta(paraOnde(p) - alvoMira)) > 0.2) { alvoMira = paraOnde(p); pegou.andou = 99; }
   if (modoToque === 'taco') tela.style.cursor = 'grabbing';
   tela.setPointerCapture(e.pointerId); mover(e);
 }
@@ -283,12 +299,22 @@ tela.addEventListener('pointermove', (e) => {
   if (modoToque) { if (e.pointerId === pegou?.dedo) mover(e); }
   else if (e.pointerType === 'mouse') { const p = minha() && ponto(e); tela.style.cursor = p && (naBranca(p) || noTaco(p, 'mouse')) ? 'grab' : ''; }
 });
-tela.addEventListener('pointerup', (e) => { if (e.pointerId === pegou?.dedo) soltar(e.timeStamp); });
+tela.addEventListener('pointerup', (e) => {
+  if (e.pointerId !== pegou?.dedo) return;
+  if (modoToque === 'mira' && pegou.andou < 4 && minha()) alvoMira = paraOnde(ponto(e)); // toque sem arrastar: aponta exatamente ali
+  soltar(e.timeStamp);
+});
 tela.addEventListener('pointercancel', (e) => { if (e.pointerId === pegou?.dedo) largar(); });
-const girar = (d) => { if (minha() && !carga) { angulo += d; pedirQuadro(); } };
-$('mira-menos').onclick = () => girar(-0.006);
-$('mira-mais').onclick = () => girar(0.006);
-tela.addEventListener('keydown', (e) => { const d = { ArrowLeft: -0.01, ArrowRight: 0.01 }[e.key]; if (d) { e.preventDefault(); girar(d); } else teclaDaForca(e); });
+const girar = (d) => { if (minha() && !carga) { alvoMira += d; pedirQuadro(); } };
+// Um clique dá um passo bem fino; segurar gira devagar, sem parar.
+for (const [id, d] of [['mira-menos', -0.002], ['mira-mais', 0.002]]) {
+  const b = $(id); let relogio = 0;
+  const parar = () => clearInterval(relogio);
+  b.onclick = () => girar(d);
+  b.addEventListener('pointerdown', () => { parar(); const t = performance.now(); relogio = setInterval(() => { if (!minha()) parar(); else if (performance.now() - t > 350) girar(d); }, 30); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) b.addEventListener(n, parar);
+}
+tela.addEventListener('keydown', (e) => { const d = { ArrowLeft: -0.004, ArrowRight: 0.004 }[e.key]; if (d) { e.preventDefault(); girar(d); } else teclaDaForca(e); });
 function porEfeito(x, y) { const d = Math.max(1, Math.hypot(x, y)); ef = { x: x / d, y: y / d }; $('ponto').style.transform = `translate(${ef.x * 22}px,${-ef.y * 22}px)`; }
 const arrastarEfeito = (e) => { if (!minha()) return; const q = $('efeito').getBoundingClientRect(); porEfeito((e.clientX - q.left - q.width / 2) / 22, -(e.clientY - q.top - q.height / 2) / 22); };
 $('efeito').addEventListener('pointerdown', (e) => { $('efeito').setPointerCapture(e.pointerId); arrastarEfeito(e); });

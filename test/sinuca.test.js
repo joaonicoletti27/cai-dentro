@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PartidaSinuca, SINUCAS } from '../src/sinuca.js';
 import { tacadaDoRobo } from '../src/robo-sinuca.js';
 import { cair, buracoDe } from '../public/queda.js';
-import { R, L, A, DT, bater, novosEventos, parado, passo, velocidade, CICLO, forcaEm, gestoDoTaco } from '../public/fisica.js';
+import { R, L, A, DT, bater, novosEventos, parado, passo, velocidade, CICLO, forcaEm, gestoDoTaco, ganhoDaMira, voltaCurta, FINA } from '../public/fisica.js';
 
 const nova = (modo, bolas) => { const p = new PartidaSinuca(modo, { primeiro: 0 }); if (bolas) { p.bolas = bolas.map(([id, x, y]) => ({ id, x, y, vx: 0, vy: 0 })); p.saida = false; p.naMao = null; } return p; };
 const tacar = (p, angulo, forca) => { p.agir(p.vez, { tipo: 'tacar', angulo, forca }); p.avancar(); };
@@ -146,4 +146,10 @@ test('a queda na caçapa: a bola nunca volta para a mesa, sempre termina e bate 
   }
   const de = (v) => cair({ x: 50, y: 50, vx: -v, vy: -v }, buracoDe({ x: 50, y: 50 }, true)).batidas;
   assert.ok(de(1500).length > de(40).length); assert.ok(de(1500)[0].v > de(40)[0].v * 2);
+});
+
+test('mira: devagar é ajuste fino, rápido acompanha o dedo, sem degraus', () => {
+  assert.equal(ganhoDaMira(20, 400), FINA); assert.equal(ganhoDaMira(2000, 400), 1); assert.ok(ganhoDaMira(20, 60) < FINA / 2);
+  for (let v = 0, antes = 0; v < 1200; v += 5) { const g = ganhoDaMira(v, 400); assert.ok(g >= antes && (!v || g - antes < 0.02)); antes = g; }
+  assert.ok(Math.abs(voltaCurta(Math.PI - 0.1 - (-Math.PI + 0.1)) + 0.2) < 1e-9);
 });
