@@ -1,7 +1,8 @@
 import { tocar } from './som.js';
 import { criarEsfera, rolarEsfera, pintarEsfera } from './esfera.js';
 import { B, MESAS, aoCarregarFeltro, pintarMesa, pintarTaco, TACO } from './visual.js';
-import { L, A, R, DT, LINHA, BOCA, CACAPAS, bater, passo, novosEventos, parado, podeFicar, mirar, forcaEm, gestoDoTaco } from './fisica.js';
+import { cair, buracoDe, tamanhoEm, QUADRO } from './queda.js';
+import { L, A, R, DT, LINHA, BOCA, bater, passo, novosEventos, parado, podeFicar, mirar, forcaEm, gestoDoTaco } from './fisica.js';
 const $ = (id) => document.getElementById(id), tela = $('pano'), g = tela.getContext('2d');
 const CORES = ['#fbf7ec', '#f5b400', '#1550b5', '#d8141c', '#5b2a8f', '#f56a00', '#0b6b38', '#7c2a16', '#17120f'];
 const BRASIL = ['#fbf7ec', '#d8141c', '#f5b400', '#0b7a34', '#83401a', '#1550b5', '#ee84a5', '#17120f'];
@@ -151,17 +152,17 @@ function desenhar() {
     if (aoVivo) baterSons(anim.ev.sons);
     anim.ev.sons.length = 0;
     for (; anim.vistas < anim.ev.locais.length; anim.vistas++) {
-      const b = anim.ev.locais[anim.vistas], c = CACAPAS.reduce((p, q) => (Math.hypot(q[0] - b.x, q[1] - b.y) < Math.hypot(p[0] - b.x, p[1] - b.y) ? q : p));
-      sumindo.push({ id: b.id, x: b.x, y: b.y, cx: c[0] === L / 2 ? c[0] : c[0] ? L + 12 : -12, cy: c[1] ? A + (c[0] === L / 2 ? 34 : 12) : c[0] === L / 2 ? -34 : -12, t: agora });
-      if (aoVivo) { tocar('cacapa', { forca: 0.45 + 0.55 * peso(Math.hypot(b.vx, b.vy)), lado: ladoDe(b) }); if (b.id) tocar('calha', { atraso: 420, lado: 0.5 }); }
-      soltarNaCalha(b.id, 420);
+      const b = anim.ev.locais[anim.vistas], c = buracoDe(b, !!MESAS[visual.mesa]?.foto), q = cair(b, c), bate = q.batidas[0];
+      sumindo.push({ id: b.id, c, ...q, t: agora, feito: 0 });
+      if (aoVivo) { tocar('cacapa', { atraso: bate?.t ?? 90, forca: 0.35 + 0.65 * peso(bate?.v ?? 0), lado: ladoDe(b) }); if (b.id) tocar('calha', { atraso: q.dura, lado: 0.5 }); }
+      soltarNaCalha(b.id, q.dura);
     }
     if (parado(bolas) && agora > anim.t + SOME) anim = null;
   }
   const chave = [tela.width, vertical, j.modo, visual.mesa].join();
   if (chave !== fundoChave) { fundoChave = chave; fundo = pintarMesa({ largura: tela.width, altura: tela.height, escala, vertical, modo: j.modo, item: visual.mesa }); }
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(fundo, 0, 0);
+  g.clearRect(0, 0, tela.width, tela.height); g.drawImage(fundo, 0, 0);
   g.scale(escala, escala);
   if (vertical) g.transform(0, 1, -1, 0, A + 2 * B, 0);
   g.translate(B, B);
@@ -176,11 +177,8 @@ function desenhar() {
       g.strokeStyle = certa ? '#ffc91f' : '#ff8f8f'; g.lineWidth = 8; g.beginPath(); g.moveTo(m.bola.x, m.bola.y); g.lineTo(m.bola.x + nx * 170, m.bola.y + ny * 170); g.stroke();
     }
   }
-  sumindo = sumindo.filter((s) => agora - s.t < 200);
-  for (const s of sumindo) {
-    const k = (agora - s.t) / 200, q = 1 - 0.45 * k;
-    g.save(); g.globalAlpha = 1 - k * k; g.translate(s.x + (s.cx - s.x) * k, s.y + (s.cy - s.y) * k); g.scale(q, q); bola(s.id, 0, 0, false); g.restore();
-  }
+  sumindo = sumindo.filter((s) => agora - s.t < s.dura);
+  for (const s of sumindo) naCacapa(s, (agora - s.t) / QUADRO);
   for (const b of bolas) {
     const p = b.id === 0 && vez ? pos : b;
     if (vez && j.alvos.includes(b.id) && !j.saida) { g.strokeStyle = '#ffc91f'; g.lineWidth = 6; g.beginPath(); g.arc(p.x, p.y, R + 7, 0, 7); g.stroke(); }
@@ -196,6 +194,15 @@ function desenhar() {
   if (carga || disparo !== null) anel(disparo ?? forcaEm(agora - carga.t));
   const mexe = desenharCalha(dt);
   if (anim || mexe || sumindo.length || carga) pedirQuadro();
+}
+// A bola dentro da caçapa: rola com o movimento, fica menor e mais escura, e a beirada passa a cobrir quem já desceu.
+function naCacapa(s, k) {
+  const n = Math.min(s.quadros.length - 2, Math.floor(k)), a = s.quadros[n], b = s.quadros[n + 1], f = Math.min(1, k - n), entre = (e) => a[e] + (b[e] - a[e]) * f;
+  for (; s.feito < n; s.feito++) rolarEsfera(esferaDe(s.id), s.quadros[s.feito + 1].x - s.quadros[s.feito].x, s.quadros[s.feito + 1].y - s.quadros[s.feito].y);
+  const z = entre('z'), e = tamanhoEm(z), desceu = Math.min(1, z / (R * 0.7)), escuro = Math.min(1, (z / 135) ** 1.15);
+  g.save(); g.beginPath(); g.arc(s.c.x, s.c.y, s.c.r + 2.7 * R * (1 - desceu), 0, 7); g.clip();
+  g.translate(entre('x'), entre('y')); g.scale(e, e); bola(s.id, 0, 0, z < 0.5); // a sombra só existe enquanto ela está no pano
+  g.fillStyle = `rgba(4,3,2,${escuro})`; g.beginPath(); g.arc(0, 0, R + 1, 0, 7); g.fill(); g.restore();
 }
 const esferaDe = (id) => { let e = esferas.get(id); if (!e) esferas.set(id, (e = criarEsfera(vertical))); return e; };
 // Verde na fraca, amarelo na média, vermelho na forte, passando aos poucos de uma para a outra.

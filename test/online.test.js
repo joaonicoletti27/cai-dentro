@@ -42,7 +42,7 @@ test('dois jogadores online: cartas secretas, turno, desistência e pagamento', 
     assert.equal((await vez.post('jogada', { seq, tipo: 'carta', indice: 0 })).status, 200);
     assert.equal((await vez.post('jogada', { seq, tipo: 'carta', indice: 0 })).status, 409);
     await b.post('desistir');
-    await ate(() => a.estado.jogo.fase === 'fim');
+    await ate(() => a.estado.jogo.fase === 'fim' && b.estado.jogo.fase === 'fim');
     assert.equal(a.estado.eu.saldo, 500022); assert.equal(s.banco.saldo('casa'), 6);
     assert.equal(a.estado.jogo.resultado.xp, 5); assert.equal(b.estado.jogo.resultado.xp, 1);
     const pub = await (await fetch(s.base + '/api/ranking')).json(), texto2 = JSON.stringify(pub);

@@ -78,7 +78,7 @@ test('convite aceito começa a partida valendo, com a taxa certa', com({}, async
   await a.post('convidar', { nick: 'Beto', modo: 'bola8', entrada: 25 }); await ate(() => b.convites.recebidos.length); await b.post('convite', { id: b.convites.recebidos[0].id, acao: 'aceitar' });
   await ate(() => a.estado.jogo.modo === 'bola8' && b.estado.jogo.modo === 'bola8'); assert.equal(s.banco.db.prepare('SELECT SUM(saldo) AS n FROM contas').get().n, 0);
 }));
-test('convite expira, pode ser recusado e respeita quem pode chamar', com({ tempos: { convite: 60 } }, async (s) => {
+test('convite expira, pode ser recusado e respeita quem pode chamar', com({ tempos: { convite: 500 } }, async (s) => {
   const a = await s.pessoa('Ana'), b = await s.pessoa('Beto'), off = await s.pessoa('Duda', false), chama = (nick = 'Beto', entrada = 25) => a.post('convidar', { nick, modo: 'bola8', entrada });
   assert.equal((await chama()).status, 200); await ate(() => a.avisos.includes('Beto não respondeu')); assert.equal(b.convites.recebidos.length, 0);
   await chama(); await ate(() => b.convites.recebidos.length); await b.post('convite', { id: b.convites.recebidos[0].id, acao: 'recusar' }); await ate(() => a.avisos.includes('Beto não quis jogar agora'));

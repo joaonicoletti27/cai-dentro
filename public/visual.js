@@ -12,11 +12,15 @@ export const TACOS = {
   'taco-eclipse': { foto: '/img/taco-eclipse.webp', madeira: ['#4a464c', '#141216'], ponta: '#1f63a8', faixa: '#7a3fc0', cabo: ['#3a343f', '#121014'] },
 };
 // pano: cor de referência do tecido. A mesa da casa usa a foto do feltro por cima de um verde próprio.
+// foto: a mesa inteira vista de cima, 2048 x 1120, já na medida das caçapas e tabelas da física. As cores servem para o truco e para enquanto ela carrega.
+// O ?2 muda quando a imagem muda, para o navegador não mostrar a antiga guardada.
 export const MESAS = {
-  'mesa-casa': { pano: '#0f5a35', fundo: '#0b4a29', luz: '#2fa86a55', tabela: '#14713f', madeira: ['#6b3319', '#4a2110', '#34160a'], veios: ['#7a3a1c66', '#24100766'] },
-  'mesa-azul': { pano: '#1d6f96', luz: '#58b4dc55', tabela: '#23809f', truco: '#2f8fb3', madeira: ['#8a5a34', '#6b4224', '#4a2c16'], veios: ['#a26d4166', '#3a200f66'] },
-  'mesa-vinho': { pano: '#5a1a2b', luz: '#a8435c4d', tabela: '#76243a', truco: '#95304b', madeira: ['#4b2a1c', '#331a10', '#1f0e08'], veios: ['#5f362366', '#12070466'] },
-  'mesa-grafite': { pano: '#44424a', luz: '#8b95a34d', tabela: '#525963', truco: '#85747d', madeira: ['#34302d', '#211e1c', '#121010'], veios: ['#4a444066', '#08070666'] },
+  'mesa-casa': { foto: '/img/mesa-classica.webp?2', pano: '#0f5a35', fundo: '#0b4a29', luz: '#2fa86a55', tabela: '#14713f', madeira: ['#6b3319', '#4a2110', '#34160a'], veios: ['#7a3a1c66', '#24100766'] },
+  'mesa-boteco': { foto: '/img/mesa-boteco.webp?2', pano: '#144b4a', madeira: ['#8a5a34', '#4e3729', '#351e13'] },
+  'mesa-rua': { foto: '/img/mesa-rua.webp?2', pano: '#3a394b', madeira: ['#566064', '#3e4448', '#202427'] },
+  'mesa-atlantida': { foto: '/img/mesa-atlantida.webp?2', pano: '#20566f', madeira: ['#3e7882', '#1d4b57', '#0b2632'] },
+  'mesa-imperial': { foto: '/img/mesa-imperial.webp?2', pano: '#4e2737', madeira: ['#5a4036', '#3a2230', '#1b1219'] },
+  'mesa-eclipse': { foto: '/img/mesa-eclipse.webp?2', pano: '#202b41', madeira: ['#3a4266', '#28304e', '#141a2e'] },
 };
 export const VERSOS = { 'cartas-casa': '/img/verso-raiz.webp', 'cartas-faroeste': '/img/verso-faroeste.webp', 'cartas-shogun': '/img/verso-shogun.webp', 'cartas-reliquia': '/img/verso-reliquia.webp', 'cartas-imperial': '/img/verso-imperial.webp', 'cartas-draconica': '/img/verso-draconica.webp' };
 export const FUNDOS = { 'fundo-casa': null, 'fundo-boteco': '/img/fundo-boteco.webp', 'fundo-sinuca': '/img/fundo-sinuca.webp', 'fundo-praia': '/img/fundo-praia.webp', 'fundo-campo': '/img/fundo-campo.webp', 'fundo-quebrada': '/img/fundo-quebrada.webp' };
@@ -34,11 +38,14 @@ const MOTIVOS = {
   bolinhas: (c) => `<g fill="${c}"><circle cx="12.500" cy="12.500" r="6"/><circle cx="37.500" cy="37.500" r="6"/></g>`,
 };
 const emUrl = (s) => "data:image/svg+xml," + encodeURIComponent(s).replace(/[()'*!]/g, (c) => '%' + c.charCodeAt(0).toString(16));
+// O que falta em uma mesa sai das duas cores dela.
+const completa = (m) => ({ luz: clara(m.pano, 0.4) + '55', tabela: clara(m.pano, 0.1), truco: semVerde(clara(m.pano, 0.08)), veios: [clara(m.madeira[1], 0.22) + '66', escuro(m.madeira[1], 0.6) + '66'], ...m });
+for (const id in MESAS) if (MESAS[id].foto) MESAS[id] = completa(MESAS[id]);
 export function registrar(itens) {
   for (const { id, tipo, visual: v } of itens ?? []) {
     if (!v) continue;
     if (tipo === 'taco') TACOS[id] = { madeira: [clara(v.madeira, 0.18), escuro(v.madeira, 0.3)], ponta: v.ponta, faixa: v.detalhe, cabo: [clara(v.cabo, 0.12), escuro(v.cabo, 0.5)], ...(['pontas', 'completo'].includes(v.desenho) && { pontas: v.cabo }), ...(['losangos', 'completo'].includes(v.desenho) && { losangos: v.detalhe }), ...(v.desenho === 'completo' && { frisos: [v.detalhe, v.detalhe] }) };
-    else if (tipo === 'mesa') MESAS[id] = { pano: v.pano, luz: clara(v.pano, 0.4) + '55', tabela: clara(v.pano, 0.1), truco: semVerde(clara(v.pano, 0.08)), madeira: [clara(v.madeira, 0.12), v.madeira, escuro(v.madeira, 0.35)], veios: [clara(v.madeira, 0.22) + '66', escuro(v.madeira, 0.6) + '66'] };
+    else if (tipo === 'mesa') MESAS[id] = completa({ pano: v.pano, madeira: [clara(v.madeira, 0.12), v.madeira, escuro(v.madeira, 0.35)] });
     else if (tipo === 'cartas') VERSOS[id] = emUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="200" viewBox="0 0 150 200" preserveAspectRatio="none"><defs><pattern id="a" width="25" height="25" patternUnits="userSpaceOnUse"><g transform="scale(.5)">${MOTIVOS[v.desenho](v.traco)}</g></pattern></defs><path fill="${v.fundo}" d="M0 0h150v200H0z"/><path fill="url(#a)" d="M12 12h125v175H12z"/><path fill="none" stroke="${v.traco}" stroke-width="3" d="M9 9h132v182H9z"/></svg>`);
     else FUNDOS[id] = emUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 50 50"><path fill="${escuro(v.traco, 0.62)}" d="M0 0h50v50H0z"/><g opacity=".75">${MOTIVOS[v.desenho](v.traco)}</g></svg>`);
   }
@@ -48,15 +55,15 @@ let foto = null; const esperando = new Set();
 function fotoDoFeltro() { if (!foto) { foto = new Image(); foto.onload = () => { for (const f of esperando) f(); }; foto.src = '/img/feltro.jpg'; } return foto; }
 export function aoCarregarFeltro(f) { esperando.add(f); fotoDoFeltro(); }
 
-// Fotos dos tacos: 2000 x 240, com a ponta em x = 1942,5 e o eixo no meio. Cada uma é reduzida uma vez só para o tamanho da tela.
+// Fotos dos tacos e das mesas. Tacos: 2000 x 240, com a ponta em x = 1942,5 e o eixo no meio. Cada uma é reduzida uma vez só para o tamanho da tela.
 const fotos = new Map(), reduzidas = new Map(), FOTO_ESCALA = 2.1, PONTA = 1942.5, EIXO = 119.5;
-function fotoDoTaco(id) {
-  const src = TACOS[id]?.foto; if (!src) return null;
+function fotoDe(id) {
+  const src = (TACOS[id] ?? MESAS[id])?.foto; if (!src) return null;
   if (!fotos.has(id)) { const i = new Image(); i.onload = () => { for (const f of esperando) f(); }; i.src = src; fotos.set(id, i); }
   const i = fotos.get(id); return i.complete && i.naturalWidth ? i : null;
 }
-function reduzida(id, foto, escala) {
-  const k = Math.min(1, escala / FOTO_ESCALA), chave = id + k.toFixed(3); if (k === 1) return foto;
+function reduzida(id, foto, tamanho) {
+  const k = Math.min(1, tamanho), chave = id + k.toFixed(3); if (k === 1) return foto;
   if (!reduzidas.has(chave)) {
     if (reduzidas.size > 24) reduzidas.clear();
     // De metade em metade, para os detalhes finos não serrilharem.
@@ -74,8 +81,8 @@ export function pintarTaco(g, item, escala) {
   const forma = (de, ate, l1, l2, cor) => { g.fillStyle = cor; g.beginPath(); g.moveTo(-de, -l1); g.lineTo(-ate, -l2); g.lineTo(-ate, l2); g.lineTo(-de, l1); g.fill(); };
   const redondo = ([a, b], l) => { const m = g.createLinearGradient(0, -l, 0, l); m.addColorStop(0, a); m.addColorStop(1, b); return m; };
   g.shadowColor = '#0008'; g.shadowBlur = 10 * escala; g.shadowOffsetY = 10 * escala;
-  const foto = fotoDoTaco(item);
-  if (foto) { g.imageSmoothingQuality = 'high'; g.drawImage(reduzida(item, foto, escala), -PONTA / FOTO_ESCALA, -EIXO / FOTO_ESCALA, 2000 / FOTO_ESCALA, 240 / FOTO_ESCALA); g.shadowColor = 'transparent'; return; }
+  const foto = fotoDe(item);
+  if (foto) { g.imageSmoothingQuality = 'high'; g.drawImage(reduzida(item, foto, escala / FOTO_ESCALA), -PONTA / FOTO_ESCALA, -EIXO / FOTO_ESCALA, 2000 / FOTO_ESCALA, 240 / FOTO_ESCALA); g.shadowColor = 'transparent'; return; }
   forma(14, c, 7, 14, redondo(v.madeira, 14)); g.shadowColor = 'transparent';
   forma(0, 9, 7, 7, v.ponta); forma(9, 24, 7, 7, '#f7f2e6');
   if (v.pontas) for (const [y, n] of [[-6, 0.5], [0, 0.44], [6, 0.5]]) { g.fillStyle = v.pontas; g.beginPath(); g.moveTo(-c * n, y * 0.9); g.lineTo(-c * 0.69, y - 4); g.lineTo(-c * 0.69, y + 4); g.fill(); }
@@ -89,6 +96,8 @@ export function pintarMesa({ largura, altura, escala, vertical = false, modo, it
   const cv = document.createElement('canvas'); cv.width = largura; cv.height = altura;
   const q = cv.getContext('2d'), W = L + 2 * B, H = A + 2 * B, N = 40;
   q.scale(escala, escala); if (vertical) q.transform(0, 1, -1, 0, H, 0);
+  const foto = fotoDe(item);
+  if (foto) { q.imageSmoothingQuality = 'high'; q.drawImage(reduzida(item, foto, (escala * W) / foto.naturalWidth), 0, 0, W, H); return cv; }
   q.fillStyle = v.madeira[1]; q.beginPath(); q.roundRect(0, 0, W, H, 78); q.fill(); q.clip();
   // veios da madeira
   let semente = 7; const ale = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -124,7 +133,8 @@ const por = (n, nome, valor) => (valor ? n.style.setProperty(nome, valor) : n.st
 export const versoNaMesa = (id) => { const f = VERSOS[id]; return !f ? '' : f.startsWith('data:') ? url(f) : `image-set(url(${f.replace('.webp', '-p.webp')}) 1x, url(${f.replace('.webp', '-m.webp')}) 2x)`; };
 const baixados = new Set(), baixar = (f) => { if (f && !f.startsWith('data:') && !baixados.has(f)) { baixados.add(f); new Image().src = f.replace('.webp', devicePixelRatio > 1 ? '-m.webp' : '-p.webp'); } };
 export function vestir(usa, usaDele) {
-  fotoDoTaco(usa?.taco); fotoDoTaco(usaDele?.taco); baixar(VERSOS[usa?.cartas]); // já baixa antes de aparecer
+  fotoDe(usa?.taco); fotoDe(usaDele?.taco); baixar(VERSOS[usa?.cartas]); // já baixa antes de aparecer
+  fotoDe(usa?.mesa);
   const $ = (id) => document.getElementById(id), t = TACOS[usa?.taco] ?? TACOS['taco-casa'], jogo = $('jogo');
   por(jogo, '--verso', versoNaMesa(usa?.cartas)); // o baralho inteiro, só na tela de quem usa
   vestirFeltro(document.querySelector('#truco .feltro'), usa?.mesa);

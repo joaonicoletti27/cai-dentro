@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PartidaSinuca, SINUCAS } from '../src/sinuca.js';
 import { tacadaDoRobo } from '../src/robo-sinuca.js';
+import { cair, buracoDe } from '../public/queda.js';
 import { R, L, A, DT, bater, novosEventos, parado, passo, velocidade, CICLO, forcaEm, gestoDoTaco } from '../public/fisica.js';
 
 const nova = (modo, bolas) => { const p = new PartidaSinuca(modo, { primeiro: 0 }); if (bolas) { p.bolas = bolas.map(([id, x, y]) => ({ id, x, y, vx: 0, vy: 0 })); p.saida = false; p.naMao = null; } return p; };
@@ -127,4 +128,22 @@ test('tela de fim: tem o estilo do computador, e não só os ajustes de celular'
   const { readFileSync } = await import('node:fs');
   const base = readFileSync(new URL('../public/estilo.css', import.meta.url), 'utf8').replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
   for (const c of ['.fim', '.f-cartaz', '.f-placar', '.f-dados', '.f-botoes', '.barra']) assert.match(base, new RegExp('(^|[\\n}])\\' + c + '\\{'), c + ' sem estilo');
+});
+
+test('a queda na caçapa: a bola nunca volta para a mesa, sempre termina e bate conforme a força', () => {
+  const casos = []; // bolas que a física de verdade derrubou, em muitas direções e forças
+  for (let i = 0; i < 1500; i++) {
+    const a = i * 2.399, f = 60 + (i % 25) * 180, bs = [{ id: 1, x: 200 + ((i * 397) % 1600), y: 150 + ((i * 211) % 700), vx: Math.cos(a) * f, vy: Math.sin(a) * f }], ev = novosEventos();
+    for (let n = 0; n < 6000 && !parado(bs); n++) passo(bs, ev);
+    casos.push(...ev.locais);
+  }
+  assert.ok(casos.length > 80, String(casos.length));
+  for (const b of casos) for (const foto of [true, false]) {
+    const c = buracoDe(b, foto), q = cair(b, c); let antes = Infinity, fundo = -1;
+    assert.ok(q.dura > 250 && q.dura < 1000, `durou ${q.dura}`); assert.deepEqual(q, cair(b, c));
+    for (const p of q.quadros) { const d = Math.hypot(p.x - c.x, p.y - c.y); assert.ok(d <= Math.max(antes, c.r) + 1e-6, `voltou: ${d}`); assert.ok(p.z >= fundo); antes = d; fundo = p.z; }
+    assert.ok(q.batidas.every((x) => x.t <= q.dura + 10));
+  }
+  const de = (v) => cair({ x: 50, y: 50, vx: -v, vy: -v }, buracoDe({ x: 50, y: 50 }, true)).batidas;
+  assert.ok(de(1500).length > de(40).length); assert.ok(de(1500)[0].v > de(40)[0].v * 2);
 });

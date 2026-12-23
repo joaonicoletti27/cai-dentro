@@ -10,14 +10,14 @@ import { DIA_MS, SALDO_INICIAL } from '../src/config.js';
 const soma = (b) => b.db.prepare('SELECT SUM(saldo) AS s FROM contas').get().s;
 function preparar() { const r = { t: Date.now() }, b = new Banco(':memory:', () => r.t); return { r, b, l: new Loja({ banco: b, agora: () => r.t }), eu: b.criarJogador('Ana').id }; }
 
-test('seis tacos, seis versos, quatro mesas e cinco fundos à venda, um grátis, e todos têm desenho', () => {
+test('seis tacos, seis versos, seis mesas e cinco fundos à venda, um grátis, e todos têm desenho', () => {
   for (const [t, desenhos] of [['taco', TACOS], ['mesa', MESAS], ['cartas', VERSOS], ['fundo', FUNDOS]]) {
     const is = ITENS.filter((i) => i.tipo === t);
-    assert.equal(is.length, { taco: 6, cartas: 6, mesa: 4, fundo: 6 }[t]); assert.equal(is.filter((i) => !i.preco).length, 1);
+    assert.equal(is.length, { taco: 6, cartas: 6, mesa: 6, fundo: 6 }[t]); assert.equal(is.filter((i) => !i.preco).length, 1);
     for (const i of is) assert.ok(i.id in desenhos, i.id);
   }
   assert.equal(Object.keys(CATEGORIAS).length, 4);
-  for (const f of [...Object.values(VERSOS), ...Object.values(FUNDOS), ...Object.values(TACOS).map((x) => x.foto)]) if (f) assert.ok(existsSync(new URL('../public' + f, import.meta.url)), f);
+  for (const f of [...Object.values(VERSOS), ...Object.values(FUNDOS), ...[...Object.values(TACOS), ...Object.values(MESAS)].map((x) => x.foto)]) if (f) assert.ok(existsSync(new URL('../public' + f, import.meta.url)), f);
 });
 
 test('comprar cobra uma vez, guarda no inventário sem trocar o que está em uso e as fichas vão para a casa', () => {
@@ -31,7 +31,7 @@ test('comprar cobra uma vez, guarda no inventário sem trocar o que está em uso
   assert.throws(() => l.comprar(eu, { item: 'taco-premium', preco: 50000 }), /já tem/);
   assert.throws(() => l.comprar(eu, { item: 'taco-casa', preco: 0 }), /já tem/);
   l.comprar(eu, { item: 'taco-bone', preco: 400000 });
-  assert.throws(() => l.comprar(eu, { item: 'mesa-vinho', preco: 150000 }), /Faltam fichas/);
+  assert.throws(() => l.comprar(eu, { item: 'mesa-rua', preco: 150000 }), /Faltam fichas/);
   for (const item of ['x', null, '__proto__']) assert.throws(() => l.comprar(eu, { item, preco: 0 }), /não existe/);
   l.usar(eu, { item: 'taco-casa' });
   assert.equal(l.de(eu).usa.taco, 'taco-casa'); assert.equal(b.saldo(eu), 50000); b.fechar();
@@ -39,7 +39,7 @@ test('comprar cobra uma vez, guarda no inventário sem trocar o que está em uso
 
 test('a recarga grátis não paga a loja: o que foi gasto só volta depois de sete dias', () => {
   const { r, b, l, eu } = preparar();
-  l.comprar(eu, { item: 'mesa-vinho', preco: 150000 });
+  l.comprar(eu, { item: 'mesa-rua', preco: 150000 });
   assert.throws(() => b.recarregar(eu), /fichas suficientes/);
   l.comprar(eu, { item: 'taco-shadow', preco: 150000 }); l.comprar(eu, { item: 'cartas-shogun', preco: 150000 }); l.comprar(eu, { item: 'fundo-boteco', preco: 50000 });
   assert.equal(b.saldo(eu), 0); b.recarregar(eu); assert.equal(b.saldo(eu), 10000);
@@ -67,7 +67,7 @@ test('pelo site: comprar, usar e o adversário ver o meu taco', async () => {
   const ate = async (f) => { for (let i = 0; !f(); i++) { assert.ok(i < 400, String(f)); await new Promise((ok) => setTimeout(ok, 5)); } };
   try {
     const a = await pessoa('Ana'), b = await pessoa('Beto');
-    assert.equal((await (await fetch(base + 'publico')).json()).loja.itens.length, 22);
+    assert.equal((await (await fetch(base + 'publico')).json()).loja.itens.length, 24);
     assert.equal(await a('comprar', { item: 'taco-shadow', preco: 150000 }), 200);
     assert.equal(await a('comprar', { item: 'taco-shadow', preco: 150000 }), 400);
     assert.equal(await b('usar', { item: 'taco-shadow' }), 400);
@@ -97,15 +97,16 @@ test('o item grátis antigo ganha o nome novo, mas o nome que o dono escreveu fi
   muda('fundo-sinuca', 50000); new Loja({ banco: b }); assert.equal(preco('fundo-sinuca'), 50000); b.fechar();
 });
 
-test('tacos, versos e fundos antigos são apagados, quem pagou recebe de volta e quem usava volta para o grátis', () => {
+test('tacos, versos, fundos e mesas antigos são apagados, quem pagou recebe de volta e quem usava volta para o grátis', () => {
   const { b, l, eu } = preparar(), outro = b.criarJogador('Beto').id;
-  b.db.prepare("INSERT INTO itens (id, tipo, nome, texto, preco) VALUES ('taco-ipe', 'taco', 'Ipê Amarelo', 'Madeira dourada.', 50000), ('cartas-noite', 'cartas', 'Noite de Ouro', 'Preto e dourado.', 400000), ('fundo-calcadao', 'fundo', 'Calçadão', 'Ondas.', 50000)").run(); b.db.prepare("UPDATE itens SET nome = 'Cai Dentro' WHERE id = 'cartas-casa'").run(); b.db.prepare("UPDATE itens SET nome = 'Taco da Casa' WHERE id = 'taco-casa'").run(); l.carregar();
-  l.comprar(eu, { item: 'taco-ipe', preco: 50000 }); l.usar(eu, { item: 'taco-ipe' }); l.comprar(eu, { item: 'cartas-noite', preco: 400000 }); l.usar(eu, { item: 'cartas-noite' }); l.comprar(eu, { item: 'fundo-calcadao', preco: 50000 }); l.usar(eu, { item: 'fundo-calcadao' }); l.comprar(outro, { item: 'taco-premium', preco: 50000 });
+  b.db.prepare("INSERT INTO itens (id, tipo, nome, texto, preco) VALUES ('taco-ipe', 'taco', 'Ipê Amarelo', 'Madeira dourada.', 50000), ('cartas-noite', 'cartas', 'Noite de Ouro', 'Preto e dourado.', 400000), ('fundo-calcadao', 'fundo', 'Calçadão', 'Ondas.', 40000), ('mesa-vinho', 'mesa', 'Vinho da Casa', 'Pano vinho.', 10000)").run(); b.db.prepare("UPDATE itens SET nome = 'Cai Dentro' WHERE id = 'cartas-casa'").run(); b.db.prepare("UPDATE itens SET nome = 'Taco da Casa' WHERE id = 'taco-casa'").run(); l.carregar();
+  l.comprar(eu, { item: 'taco-ipe', preco: 50000 }); l.usar(eu, { item: 'taco-ipe' }); l.comprar(eu, { item: 'cartas-noite', preco: 400000 }); l.usar(eu, { item: 'cartas-noite' }); l.comprar(eu, { item: 'fundo-calcadao', preco: 40000 }); l.usar(eu, { item: 'fundo-calcadao' }); l.comprar(eu, { item: 'mesa-vinho', preco: 10000 }); l.usar(eu, { item: 'mesa-vinho' }); l.comprar(outro, { item: 'taco-premium', preco: 50000 });
   for (let i = 0; i < 2; i++) { // a segunda vez não pode devolver de novo
     const n = new Loja({ banco: b });
     assert.deepEqual(n.itens.filter((x) => x.tipo === 'taco').map((x) => x.nome), ['Clássico', 'Premium', 'Black Shadow', 'Bone', 'Royal Lendário', 'Eclipse Mítico']);
     assert.deepEqual(n.itens.filter((x) => x.tipo === 'cartas').map((x) => x.nome), ['Raiz', 'Faroeste', 'Shogun', 'Relíquia', 'Imperial', 'Dracônica']); assert.equal(n.de(eu).usa.cartas, 'cartas-casa');
     assert.deepEqual(n.itens.filter((x) => x.tipo === 'fundo').map((x) => x.nome), ['Sem fundo', 'Boteco do Truco', 'Noite de Sinuca', 'Truco na Praia', 'Campo de Futebol', 'Quebrada Brasileira']); assert.equal(n.de(eu).usa.fundo, 'fundo-casa');
+    assert.deepEqual(n.itens.filter((x) => x.tipo === 'mesa').map((x) => x.nome), ['Verde Clássico', 'Boteco Raiz', 'Rua Grafite', 'Atlântida', 'Imperial', 'Eclipse']); assert.equal(n.de(eu).usa.mesa, 'mesa-casa');
     assert.equal(n.de(eu).usa.taco, 'taco-casa'); assert.ok(!n.de(eu).itens.includes('taco-ipe')); assert.ok(n.de(outro).itens.includes('taco-premium'));
     assert.equal(b.saldo(eu), SALDO_INICIAL); assert.equal(b.saldo(outro), SALDO_INICIAL - 50000); assert.equal(soma(b), 0);
   }

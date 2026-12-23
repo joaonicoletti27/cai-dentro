@@ -17,9 +17,11 @@ export const ITENS = [
   ['cartas-imperial', 'cartas', 'Imperial', 1000000, 'Coroa e leões dourados sobre preto.'],
   ['cartas-draconica', 'cartas', 'Dracônica', 2500000, 'Dois dragões em volta de uma ametista.'],
   ['mesa-casa', 'mesa', 'Verde Clássico', 0, 'Pano verde e madeira avermelhada.'],
-  ['mesa-azul', 'mesa', 'Azul Campeonato', 50000, 'Pano azul, como nas mesas de torneio.'],
-  ['mesa-vinho', 'mesa', 'Vinho da Casa', 150000, 'Pano vinho e madeira escura.'],
-  ['mesa-grafite', 'mesa', 'Grafite', 400000, 'Pano cinza e madeira preta.'],
+  ['mesa-boteco', 'mesa', 'Boteco Raiz', 50000, 'Incomum. Pano verde-água, madeira clara e azulejos na borda.'],
+  ['mesa-rua', 'mesa', 'Rua Grafite', 150000, 'Rara. Pano cinza e borda de metal com faixas de rua.'],
+  ['mesa-atlantida', 'mesa', 'Atlântida', 400000, 'Épica. Pano azul e ondas do mar em volta.'],
+  ['mesa-imperial', 'mesa', 'Imperial', 1000000, 'Lendária. Pano vinho, com dourado e rubis na borda.'],
+  ['mesa-eclipse', 'mesa', 'Eclipse', 2500000, 'Mítica. Pano da noite, com circuitos acesos na borda.'],
   ['fundo-casa', 'fundo', 'Sem fundo', 0, 'A tela limpa em volta da mesa.'],
   ['fundo-boteco', 'fundo', 'Boteco do Truco', 50000, 'Roda de truco no boteco, no fim da tarde.'],
   ['fundo-sinuca', 'fundo', 'Noite de Sinuca', 150000, 'O salão cheio e a bola quase caindo.'],
@@ -28,8 +30,8 @@ export const ITENS = [
   ['fundo-quebrada', 'fundo', 'Quebrada Brasileira', 2500000, 'O bar da esquina com o morro ao fundo.'],
 ].map(([id, tipo, nome, preco, texto]) => ({ id, tipo, nome, preco, texto }));
 
-// Tacos, versos e fundos da primeira coleção, apagados quando a nova chegou. Os grátis só trocaram de nome.
-const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite', 'fundo-calcadao', 'fundo-azulejo', 'fundo-bandeirinhas'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro'], ['fundo-casa', 'Liso'], ['fundo-casa', 'Boteco do Truco']];
+// Tacos, versos, fundos e mesas da primeira coleção, apagados quando a nova chegou. Os grátis só trocaram de nome.
+const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao', 'cartas-azulejo', 'cartas-chita', 'cartas-noite', 'fundo-calcadao', 'fundo-azulejo', 'fundo-bandeirinhas', 'mesa-azul', 'mesa-vinho', 'mesa-grafite'], RENOMEADOS = [['taco-casa', 'Taco da Casa'], ['cartas-casa', 'Cai Dentro'], ['fundo-casa', 'Liso'], ['fundo-casa', 'Boteco do Truco']];
 
 // Os itens criados no painel são desenhados a partir destas cores e escolhas.
 export const VISUAIS = {
