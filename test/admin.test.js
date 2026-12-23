@@ -134,9 +134,9 @@ test('loja: criar item, mudar preço e tirar da venda sem tirar de quem comprou'
   const s = await site();
   try {
     const a = await s.dono(), b = await s.conta('Beto'), novo = { tipo: 'taco', nome: 'Pau-Brasil', texto: 'Madeira vermelha.', preco: 20000, visual: { madeira: '#a03020', cabo: '#301008', detalhe: '#F0D080', ponta: '#203040', desenho: 'completo', extra: '<svg>' } };
-    for (const d of [{ tipo: 'constructor' }, { nome: 'Barão' }, { preco: 0 }, { preco: 1.5 }, { visual: null }, { visual: { ...novo.visual, cabo: 'red;}' } }, { visual: { ...novo.visual, desenho: 'x' } }, { tipo: 'mesa', visual: { pano: '#d8141c', madeira: '#301008' } }]) assert.equal((await a.post('admin/item-criar', { ...novo, ...d })).status, 400, JSON.stringify(d));
+    for (const d of [{ tipo: 'constructor' }, { nome: 'Premium' }, { preco: 0 }, { preco: 1.5 }, { visual: null }, { visual: { ...novo.visual, cabo: 'red;}' } }, { visual: { ...novo.visual, desenho: 'x' } }, { tipo: 'mesa', visual: { pano: '#d8141c', madeira: '#301008' } }]) assert.equal((await a.post('admin/item-criar', { ...novo, ...d })).status, 400, JSON.stringify(d));
     assert.equal((await a.post('admin/item-criar', novo)).status, 200);
-    const loja = async () => (await s.falar(null, 'GET', 'publico')).loja.itens, i = (await loja()).find((x) => x.nome === 'Pau-Brasil'); assert.ok(!('extra' in i.visual)); assert.equal((await loja()).length, 17);
+    const loja = async () => (await s.falar(null, 'GET', 'publico')).loja.itens, i = (await loja()).find((x) => x.nome === 'Pau-Brasil'); assert.ok(!('extra' in i.visual)); assert.equal((await loja()).length, 19);
     assert.equal((await a.post('admin/item-editar', { id: i.id, nome: i.nome, texto: i.texto, preco: 30000, ativo: true })).status, 200); assert.equal((await b.post('comprar', { item: i.id, preco: 20000 })).status, 400); assert.equal((await b.post('comprar', { item: i.id, preco: 30000 })).status, 200);
     await a.post('admin/item-editar', { id: i.id, nome: i.nome, texto: i.texto, preco: 30000, ativo: false }); assert.match((await a.post('comprar', { item: i.id, preco: 30000 })).erro, /não está mais à venda/);
     assert.equal((await b.post('usar', { item: 'taco-casa' })).status, 200); assert.equal((await b.post('usar', { item: i.id })).status, 200);

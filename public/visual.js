@@ -2,11 +2,14 @@
 import { L, A, LINHA, BOCA, CACAPAS } from './fisica.js';
 export const B = 104; // borda de madeira
 
+// Com foto, as cores servem para a barra de força e para enquanto a imagem carrega.
 export const TACOS = {
-  'taco-casa': { madeira: ['#f3d59b', '#b67a37'], ponta: '#2f6fb0', faixa: '#17120f', cabo: ['#4a2616', '#2c140a'] },
-  'taco-ipe': { madeira: ['#ffd66b', '#c07a12'], ponta: '#1f7a43', faixa: '#fff3cf', cabo: ['#a4561c', '#5e2c0b'], pontas: '#17683a', frisos: ['#fff3cf', '#17683a'] },
-  'taco-azulao': { madeira: ['#fff7e6', '#cdb183'], ponta: '#17120f', faixa: '#f7f2e6', cabo: ['#2f7de0', '#0c3a86'], pontas: '#1d5fc0', losangos: '#ffffff' },
-  'taco-barao': { madeira: ['#4a4541', '#17120f'], ponta: '#8f1d1d', faixa: '#e8b949', cabo: ['#2a2623', '#070605'], pontas: '#e8b949', losangos: '#f3cf6d', frisos: ['#e8b949', '#e8b949'] },
+  'taco-casa': { foto: '/img/taco-classico.webp', madeira: ['#f3d59b', '#b67a37'], ponta: '#2f6fb0', faixa: '#17120f', cabo: ['#4a2616', '#2c140a'] },
+  'taco-premium': { foto: '/img/taco-premium.webp', madeira: ['#e3b978', '#a8763a'], ponta: '#1f63a8', faixa: '#c9c9c9', cabo: ['#5a3218', '#2b1408'] },
+  'taco-shadow': { foto: '/img/taco-shadow.webp', madeira: ['#3a3a3b', '#0e0e0f'], ponta: '#1f63a8', faixa: '#8a8a8a', cabo: ['#2c2c2d', '#0a0a0b'] },
+  'taco-bone': { foto: '/img/taco-bone.webp', madeira: ['#ead9ad', '#b39a66'], ponta: '#1f63a8', faixa: '#6b3f22', cabo: ['#e6d6b0', '#a98f62'] },
+  'taco-royal': { foto: '/img/taco-royal.webp', madeira: ['#3b3a3c', '#050505'], ponta: '#1f63a8', faixa: '#d9a441', cabo: ['#2a2623', '#070605'] },
+  'taco-eclipse': { foto: '/img/taco-eclipse.webp', madeira: ['#4a464c', '#141216'], ponta: '#1f63a8', faixa: '#7a3fc0', cabo: ['#3a343f', '#121014'] },
 };
 // pano: cor de referência do tecido. A mesa da casa usa a foto do feltro por cima de um verde próprio.
 export const MESAS = {
@@ -45,6 +48,25 @@ let foto = null; const esperando = new Set();
 function fotoDoFeltro() { if (!foto) { foto = new Image(); foto.onload = () => { for (const f of esperando) f(); }; foto.src = '/img/feltro.jpg'; } return foto; }
 export function aoCarregarFeltro(f) { esperando.add(f); fotoDoFeltro(); }
 
+// Fotos dos tacos: 2000 x 240, com a ponta em x = 1942,5 e o eixo no meio. Cada uma é reduzida uma vez só para o tamanho da tela.
+const fotos = new Map(), reduzidas = new Map(), FOTO_ESCALA = 2.1, PONTA = 1942.5, EIXO = 119.5;
+function fotoDoTaco(id) {
+  const src = TACOS[id]?.foto; if (!src) return null;
+  if (!fotos.has(id)) { const i = new Image(); i.onload = () => { for (const f of esperando) f(); }; i.src = src; fotos.set(id, i); }
+  const i = fotos.get(id); return i.complete && i.naturalWidth ? i : null;
+}
+function reduzida(id, foto, escala) {
+  const k = Math.min(1, escala / FOTO_ESCALA), chave = id + k.toFixed(3); if (k === 1) return foto;
+  if (!reduzidas.has(chave)) {
+    if (reduzidas.size > 24) reduzidas.clear();
+    // De metade em metade, para os detalhes finos não serrilharem.
+    let de = foto, l = foto.naturalWidth, a = foto.naturalHeight; const fim = [Math.max(1, Math.round(l * k)), Math.max(1, Math.round(a * k))];
+    do { l = Math.max(fim[0], Math.ceil(l / 2)); a = Math.max(fim[1], Math.ceil(a / 2)); const c = document.createElement('canvas'); c.width = l; c.height = a; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(de, 0, 0, l, a); de = c; } while (l > fim[0]);
+    reduzidas.set(chave, de);
+  }
+  return reduzidas.get(chave);
+}
+
 // Ponta do taco em x = 0, cabo para a esquerda. O tamanho é o mesmo em todos.
 export const TACO = 900;
 export function pintarTaco(g, item, escala) {
@@ -52,6 +74,8 @@ export function pintarTaco(g, item, escala) {
   const forma = (de, ate, l1, l2, cor) => { g.fillStyle = cor; g.beginPath(); g.moveTo(-de, -l1); g.lineTo(-ate, -l2); g.lineTo(-ate, l2); g.lineTo(-de, l1); g.fill(); };
   const redondo = ([a, b], l) => { const m = g.createLinearGradient(0, -l, 0, l); m.addColorStop(0, a); m.addColorStop(1, b); return m; };
   g.shadowColor = '#0008'; g.shadowBlur = 10 * escala; g.shadowOffsetY = 10 * escala;
+  const foto = fotoDoTaco(item);
+  if (foto) { g.imageSmoothingQuality = 'high'; g.drawImage(reduzida(item, foto, escala), -PONTA / FOTO_ESCALA, -EIXO / FOTO_ESCALA, 2000 / FOTO_ESCALA, 240 / FOTO_ESCALA); g.shadowColor = 'transparent'; return; }
   forma(14, c, 7, 14, redondo(v.madeira, 14)); g.shadowColor = 'transparent';
   forma(0, 9, 7, 7, v.ponta); forma(9, 24, 7, 7, '#f7f2e6');
   if (v.pontas) for (const [y, n] of [[-6, 0.5], [0, 0.44], [6, 0.5]]) { g.fillStyle = v.pontas; g.beginPath(); g.moveTo(-c * n, y * 0.9); g.lineTo(-c * 0.69, y - 4); g.lineTo(-c * 0.69, y + 4); g.fill(); }
@@ -97,6 +121,7 @@ export function pintarMesa({ largura, altura, escala, vertical = false, modo, it
 const url = (f) => (f ? `url(${f})` : '');
 const por = (n, nome, valor) => (valor ? n.style.setProperty(nome, valor) : n.style.removeProperty(nome));
 export function vestir(usa, usaDele) {
+  fotoDoTaco(usa?.taco); fotoDoTaco(usaDele?.taco); // já baixa antes da primeira tacada
   const $ = (id) => document.getElementById(id), t = TACOS[usa?.taco] ?? TACOS['taco-casa'], jogo = $('jogo');
   por(jogo, '--verso', url(VERSOS[usa?.cartas])); for (const id of ['mao-dele', 'mesa-ele']) por($(id), '--verso', url(VERSOS[usaDele?.cartas] ?? VERSOS['cartas-casa']));
   vestirFeltro(document.querySelector('#truco .feltro'), usa?.mesa);

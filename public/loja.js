@@ -3,7 +3,7 @@ import { criarEsfera, pintarEsfera } from './esfera.js';
 import { corDaBola } from './sinuca.js';
 import { carta } from './truco.js';
 import { tocar } from './som.js';
-import { B, TACO, VERSOS, FUNDOS, aoCarregarFeltro, pintarMesa, pintarTaco, vestirFeltro } from './visual.js';
+import { B, TACO, TACOS, VERSOS, FUNDOS, aoCarregarFeltro, pintarMesa, pintarTaco, vestirFeltro } from './visual.js';
 const $ = (id) => document.getElementById(id);
 
 // Loja (só o que ainda dá para comprar) e inventário (tudo o que é da pessoa).
@@ -16,14 +16,15 @@ export function criarLoja({ el, fichas, aviso, mandar, comConta, eu, publico }) 
   // ---------- desenhos ----------
   function tela(l, h, pintar) { const c = el('canvas', { width: l, height: h }); pintar(c.getContext('2d'), l, h); return c; }
   function taco(i, grande) {
-    return tela(960, 600, (g) => {
-      const f = g.createRadialGradient(480, 260, 60, 480, 300, 640); f.addColorStop(0, '#1d6b45'); f.addColorStop(1, '#06301c'); g.fillStyle = f; g.fillRect(0, 0, 960, 600);
-      // Dois closes: o cabo e a ponta. Na prévia grande entra também o taco inteiro.
+    // O pano vem do estilo; aqui vai só o taco, com o cabo inteiro à vista.
+    const pintar = (g) => {
+      g.clearRect(0, 0, 960, 600);
       const um = (x, y, e, giro) => { g.save(); g.translate(x, y); g.rotate(giro); g.scale(e, e); pintarTaco(g, i.id, e); g.restore(); };
-      const sobe = grande ? -60 : -85;
-      um(1560, 60 + sobe, 2.05, -0.3); um(760, 390 + sobe, 2.05, -0.3);
-      if (grande) um(930, 552, 0.98, 0);
-    });
+      const e = 1.9, cabo = (x, y) => um(x + TACO * e * Math.cos(0.3), y - TACO * e * Math.sin(0.3), e, -0.3);
+      // Na vitrine, o cabo e a ponta de perto. Na prévia grande, o cabo de perto e o taco inteiro.
+      if (grande) { cabo(60, 340); um(930, 500, 0.98, 0); } else { cabo(60, 420); um(840, 455, e, -0.3); }
+    };
+    const c = tela(960, 600, pintar); if (TACOS[i.id]?.foto) telas.add(() => pintar(c.getContext('2d'))); return c;
   }
   function mesa(i, grande) {
     const l = grande ? 1100 : 640, escala = l / (L + 2 * B), h = Math.round((A + 2 * B) * escala), c = el('canvas', { width: l, height: h });

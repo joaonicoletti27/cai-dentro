@@ -4,10 +4,12 @@ import { Erro } from './conta.js';
 // Só aparência: nada aqui muda regra, mira, força ou carta. Preços em centésimos de ficha.
 export const CATEGORIAS = { taco: 'Tacos', cartas: 'Cartas de truco', mesa: 'Mesas', fundo: 'Fundos de jogo' };
 export const ITENS = [
-  ['taco-casa', 'taco', 'Taco da Casa', 0, 'O de sempre: madeira clara e cabo escuro.'],
-  ['taco-ipe', 'taco', 'Ipê Amarelo', 50000, 'Madeira dourada, com pontas verdes no cabo.'],
-  ['taco-azulao', 'taco', 'Azulão', 150000, 'Laqueado de azul, com losangos brancos.'],
-  ['taco-barao', 'taco', 'Barão', 400000, 'Preto com anéis e losangos dourados.'],
+  ['taco-casa', 'taco', 'Clássico', 0, 'Madeira clara, cabo escuro e anel preto. O taco de todo começo.'],
+  ['taco-premium', 'taco', 'Premium', 50000, 'Madeira nobre, punho de couro e anéis prateados.'],
+  ['taco-shadow', 'taco', 'Black Shadow', 150000, 'Preto fosco, com lâminas discretas no cabo.'],
+  ['taco-bone', 'taco', 'Bone', 400000, 'Cabo de osso entalhado, com faixa gravada.'],
+  ['taco-royal', 'taco', 'Royal Lendário', 1000000, 'Coroa e espirais douradas, com uma pedra de fogo.'],
+  ['taco-eclipse', 'taco', 'Eclipse Mítico', 2500000, 'Garras de metal escuro em volta de cristais roxos.'],
   ['cartas-casa', 'cartas', 'Cai Dentro', 0, 'O verso laranja da casa.'],
   ['cartas-azulejo', 'cartas', 'Azulejo', 50000, 'Azul e branco, como parede de boteco antigo.'],
   ['cartas-chita', 'cartas', 'Chita', 150000, 'Florido e colorido, como toalha de festa.'],
@@ -21,6 +23,9 @@ export const ITENS = [
   ['fundo-azulejo', 'fundo', 'Parede de Boteco', 150000, 'Azulejo azul e branco em volta da mesa.'],
   ['fundo-bandeirinhas', 'fundo', 'Bandeirinhas', 400000, 'Clima de festa junina o ano todo.'],
 ].map(([id, tipo, nome, preco, texto]) => ({ id, tipo, nome, preco, texto }));
+
+// Tacos da primeira coleção, apagados quando a nova chegou.
+const ANTIGOS = ['taco-ipe', 'taco-azulao', 'taco-barao'];
 
 // Os itens criados no painel são desenhados a partir destas cores e escolhas.
 export const VISUAIS = {
@@ -42,11 +47,22 @@ export class Loja {
     this.banco = banco; this.db = banco.db; this.agora = agora;
     this.db.exec("CREATE TABLE IF NOT EXISTS itens (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, nome TEXT NOT NULL, texto TEXT NOT NULL, preco INTEGER NOT NULL, ativo INTEGER NOT NULL DEFAULT 1, visual TEXT)");
     for (const i of ITENS) this.db.prepare('INSERT OR IGNORE INTO itens (id, tipo, nome, texto, preco) VALUES (?,?,?,?,?)').run(i.id, i.tipo, i.nome, i.texto, i.preco);
+    for (const id of ANTIGOS) this.apagar(id);
+    this.db.prepare("UPDATE itens SET nome = ?, texto = ? WHERE id = 'taco-casa' AND nome = 'Taco da Casa'").run(ITENS[0].nome, ITENS[0].texto);
     // Frases antigas dos fundos, de quando eles apareciam no site inteiro. O que o dono já mudou fica como está.
     for (const [id, velha] of [['fundo-azulejo', 'Azulejo azul por trás das páginas.'], ['fundo-casa', 'Sem desenho, só a cor do tema.']]) this.db.prepare('UPDATE itens SET texto = ? WHERE id = ? AND texto = ?').run(ITENS.find((i) => i.id === id).texto, id, velha);
     this.carregar();
   }
   carregar() { this.itens = this.db.prepare('SELECT * FROM itens ORDER BY preco, rowid').all().map((i) => ({ ...i, ativo: !!i.ativo, visual: i.visual ? JSON.parse(i.visual) : null })); }
+  // Tira o item do site inteiro e devolve o que cada pessoa pagou. Quem estava usando volta para o grátis.
+  apagar(id) {
+    if (!this.db.prepare('SELECT 1 FROM itens WHERE id = ?').get(id)) return;
+    this.banco.transacao(() => {
+      for (const { conta, preco } of this.db.prepare('SELECT conta, preco FROM compras WHERE item = ?').all(id)) this.banco.mover(this.banco.saldo('casa') >= preco ? 'casa' : 'emissao', conta, preco, 'ajuste');
+      for (const t of ['compras', 'usos']) this.db.prepare(`DELETE FROM ${t} WHERE item = ?`).run(id);
+      this.db.prepare('DELETE FROM itens WHERE id = ?').run(id);
+    });
+  }
   achar(id) { const i = this.itens.find((x) => x.id === id); if (!i) throw new Erro('Esse item não existe'); return i; }
 
   criar({ tipo, nome, texto, preco, visual }) {
