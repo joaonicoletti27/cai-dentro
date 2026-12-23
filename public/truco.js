@@ -5,7 +5,7 @@ const inicial = (nome) => [...nome][0].toUpperCase();
 const $ = (id) => document.getElementById(id);
 const NAIPE = { paus: '♣\uFE0E', copas: '♥\uFE0E', espadas: '♠\uFE0E', ouros: '♦\uFE0E' };
 const ORDEM = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3'];
-const META = 11, VOO = 480, PASSO = 110;
+const VOO = 480, PASSO = 110;
 const calmo = matchMedia('(prefers-reduced-motion:reduce)');
 let ant = null, enviar = null, preso = '', darAte = 0, clicada = 0, notaAte = 0, nota = '', janela = '';
 
@@ -78,14 +78,14 @@ function placar(j, nomeEu, fotoEu) {
     porAvatar($('qa-' + lado), nomes[i], i ? j.fotoDele : fotoEu);
     q.classList.toggle('frente', p > j.pontos[1 - i]);
     q.classList.toggle('vez', !parada && j.minhaVez === (i === 0));
-    if ($('qp-' + lado).textContent === String(p)) return;
+    if ($('qp-' + lado).textContent === String(p) && $('qt-' + lado).children.length === j.meta) return;
     $('qp-' + lado).textContent = p;
-    $('qt-' + lado).replaceChildren(...Array.from({ length: META }, (_, k) => {
+    $('qt-' + lado).replaceChildren(...Array.from({ length: j.meta }, (_, k) => {
       const n = el('i', { className: k < p ? 'cheio' : '' });
       if (k >= antes && k < p && !calmo.matches) n.animate([{ scale: 0, translate: '0 -26px', opacity: 0 }, { scale: 1.5, translate: '0 0', opacity: 1, offset: 0.7 }, { scale: 1 }], { duration: 420, delay: (k - antes) * 90, fill: 'backwards' });
       return n;
     }));
-    $('qt-' + lado).setAttribute('aria-label', `${p} de ${META} tentos`);
+    $('qt-' + lado).setAttribute('aria-label', `${p} de ${j.meta} tentos`);
     if (p > antes && !calmo.matches) $('qp-' + lado).animate([{ scale: 1 }, { scale: 1.6 }, { scale: 1 }], { duration: 600, easing: 'ease-out' });
   });
   $('q-nome-ele').textContent = $('rotulo-ele').textContent = j.adversario;
@@ -107,7 +107,7 @@ function mensagem(j) {
     return j.resumo.motivo === 'correu' ? `${eu ? j.adversario + ' correu' : 'Você correu'}. ${quanto}` : quanto;
   }
   if (j.fase === 'rodada') { const u = j.rodadas.at(-1); return u === -1 ? 'Empatou' : u === 'eu' ? 'Você fez a rodada' : `${j.adversario} fez a rodada`; }
-  if (j.fase === 'decidir' && !j.minhaVez) return `${j.adversario} está decidindo a mão de 10`;
+  if (j.fase === 'decidir' && !j.minhaVez) return `${j.adversario} está decidindo a mão de ${j.meta - 1}`;
   if (performance.now() < notaAte) return nota;
   return j.fechada && j.fase === 'jogar' && j.minhaVez ? 'Mão às cegas: escolha uma carta' : '';
 }
@@ -126,7 +126,7 @@ function abrirJanela(j) {
   const d = $('pedido'), decidir = j.fase === 'decidir';
   if (janela !== marca(j)) {
     janela = marca(j);
-    $('pedido-titulo').textContent = decidir ? 'Mão de 10' : j.pedido.nome + '!';
+    $('pedido-titulo').textContent = decidir ? `Mão de ${j.meta - 1}` : j.pedido.nome + '!';
     d.classList.toggle('longo', decidir);
     $('pedido-quem').textContent = decidir ? 'Você está a um passo de ganhar' : `${j.adversario} pediu ${j.pedido.nome.toLowerCase()}`;
     const vale = decidir ? j.valorEspecial : j.pedido.valor;

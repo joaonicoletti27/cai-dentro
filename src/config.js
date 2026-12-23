@@ -12,7 +12,8 @@ export const SALDO_INICIAL = 500000;
 export const DIA_MS = 86400000;
 // O que foi gasto na loja fica fora da recarga grátis por alguns dias; sobra sempre um mínimo para jogar.
 export const LOJA_DIAS = 7, RECARGA_MINIMA = 10000;
-export const PONTOS_DA_PARTIDA = 11;
+// Quantos pontos fecham a partida de truco. A mão especial é a de quem está a um ponto disso.
+export const PONTOS_DA_PARTIDA = { paulista: 12, mineiro: 11 };
 export const TEMPOS = { jogada: 20000, tacada: 40000, rodada: 1500, mao: 3200, queda: 60000, filaQueda: 8000, robo: 1200 };
 
 // Nível pelo XP total: 50 XP para o nível 2, mais 100 para o 3, mais 150 para o 4…

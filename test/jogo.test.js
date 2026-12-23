@@ -41,27 +41,28 @@ test('pedidos de truco, corrida e aumento', () => {
   q.agir(0, { tipo: 'aumentar' }); q.agir(1, { tipo: 'aceitar' });
   assert.equal(q.valor, 4); assert.equal(q.vez, 0); assert.equal(q.podeAumentar(0), false);
 });
-test('mão de 10 e partida até 11', () => {
-  for (const [modo, corre, joga] of [['paulista', 1, 3], ['mineiro', 2, 4]]) {
+test('paulista: mão de 11 e partida até 12; mineiro: mão de 10 e partida até 11', () => {
+  for (const [modo, corre, joga, quase] of [['paulista', 1, 3, 11], ['mineiro', 2, 4, 10]]) {
     const p = new Partida(modo, { primeiro: 1 });
-    p.pontos = [10, 0]; p.novaMao();
+    p.pontos = [quase - 1, 0]; p.novaMao(); assert.equal(p.fase, 'jogar'); assert.equal(p.podeAumentar(1), true); assert.equal(p.visao(0).meta, quase + 1);
+    p.primeiro = 1; p.pontos = [quase, 0]; p.novaMao();
     assert.equal(p.fase, 'decidir'); assert.equal(p.podeAumentar(0), false);
-    p.agir(0, { tipo: 'correr' }); assert.deepEqual(p.pontos, [10, corre]);
+    p.agir(0, { tipo: 'correr' }); assert.deepEqual(p.pontos, [quase, corre]);
     p.novaMao(); p.agir(0, { tipo: 'aceitar' }); assert.equal(p.valor, joga); assert.equal(p.vez, 1);
     assert.throws(() => p.agir(1, { tipo: 'aumentar' }));
   }
   const p = new Partida('paulista', { primeiro: 0, baralho: fixo('3p', '3c', '3e', '5p', '5c', '5e', 'Ko') });
-  p.pontos = [10, 10]; p.novaMao();
+  p.pontos = [11, 11]; p.novaMao();
   assert.deepEqual(p.visao(0).cartas, [null, null, null]);
   for (let i = 0; i < 2; i++) { p.agir(0, { tipo: 'carta', indice: 0 }); p.agir(1, { tipo: 'carta', indice: 0 }); p.avancar(); }
-  assert.equal(p.fase, 'fim'); assert.equal(p.vencedor, 0); assert.equal(p.pontos[0], 11);
+  assert.equal(p.fase, 'fim'); assert.equal(p.vencedor, 0); assert.equal(p.pontos[0], 12);
 });
 test('1000 partidas inteiras terminam corretamente', () => {
   for (let i = 0; i < 1000; i++) {
     const p = new Partida(i % 2 ? 'paulista' : 'mineiro');
     let n = 0;
     while (p.fase !== 'fim' && n++ < 3000) p.vez == null ? p.avancar() : p.agir(p.vez, jogadaDoRobo(p.visao(p.vez)));
-    assert.equal(p.fase, 'fim'); assert.ok(p.pontos[p.vencedor] >= 11); assert.ok(p.pontos[1 - p.vencedor] < 11);
+    assert.equal(p.fase, 'fim'); const fim = i % 2 ? 12 : 11; assert.ok(p.pontos[p.vencedor] >= fim); assert.ok(p.pontos[1 - p.vencedor] < fim);
   }
 });
 test('fichas: prêmio, taxa, devolução e saldo insuficiente', () => {

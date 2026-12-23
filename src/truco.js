@@ -9,7 +9,6 @@ export const MODOS = {
   paulista: { valores: [1, 3, 6, 9, 12], fechada: true },
   mineiro: { valores: [2, 4, 8, 10, 12], fechada: false },
 };
-const ESPECIAL = 10;
 
 export function embaralhar() {
   const b = FORCA.flatMap((v) => NAIPES.map((n) => ({ v, n })));
@@ -47,6 +46,7 @@ export class Partida {
     if (!Object.hasOwn(MODOS, modo)) throw new Error('Modalidade inválida');
     this.modo = modo;
     this.regra = MODOS[modo];
+    this.meta = PONTOS_DA_PARTIDA[modo];
     this.baralho = baralho;
     this.primeiro = primeiro;
     this.pontos = [0, 0];
@@ -69,13 +69,13 @@ export class Partida {
     this.resumo = null;
     this.lider = this.primeiro;
     this.vez = this.lider;
-    const em10 = this.pontos.map((p) => p === ESPECIAL);
-    this.especial = em10[0] || em10[1];
-    this.fechada = em10[0] && em10[1] && this.regra.fechada;
+    const quase = this.pontos.map((p) => p === this.meta - 1);
+    this.especial = quase[0] || quase[1];
+    this.fechada = quase[0] && quase[1] && this.regra.fechada;
     this.fase = 'jogar';
-    if (em10[0] !== em10[1]) {
+    if (quase[0] !== quase[1]) {
       this.fase = 'decidir';
-      this.vez = em10[0] ? 0 : 1;
+      this.vez = quase[0] ? 0 : 1;
     }
     this.seq++;
   }
@@ -137,7 +137,7 @@ export class Partida {
     this.pedido = null;
     this.vez = null;
     this.fase = 'mao';
-    if (v !== -1 && this.pontos[v] >= PONTOS_DA_PARTIDA) this.encerrar(v, 'pontos');
+    if (v !== -1 && this.pontos[v] >= this.meta) this.encerrar(v, 'pontos');
   }
 
   avancar() {
@@ -171,7 +171,7 @@ export class Partida {
     const o = 1 - j;
     const lado = (x) => (x === -1 || x == null ? x : x === j ? 'eu' : 'ele');
     return {
-      modo: this.modo, seq: this.seq, mao: this.mao, fase: this.fase, minhaVez: this.vez === j,
+      modo: this.modo, meta: this.meta, seq: this.seq, mao: this.mao, fase: this.fase, minhaVez: this.vez === j,
       pontos: [this.pontos[j], this.pontos[o]],
       cartas: this.maos[j].map((c) => (this.fechada ? null : c)),
       cartasDele: this.maos[o].length,

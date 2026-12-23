@@ -249,7 +249,7 @@ function desenharJogo(j) {
   $('desistir').disabled = j.fase === 'fim';
   fimPrazo = j.resta == null ? 0 : performance.now() + j.resta; total = j.total;
   if (sinuca) jogoSinuca(j);
-  else desenharTruco(j, { nome: E.eu.nome, foto: E.eu.foto, pote: j.torneio ? j.torneio.fase : j.treino ? 'Treino, até 11' : `Pote ${fichas(j.premio)}`, pedir: (d) => pedir('jogada', d) });
+  else desenharTruco(j, { nome: E.eu.nome, foto: E.eu.foto, pote: j.torneio ? j.torneio.fase : j.treino ? `Treino, até ${j.meta}` : `Pote ${fichas(j.premio)}`, pedir: (d) => pedir('jogada', d) });
   if (j.fase === 'fim' && !fimVisto) {
     fimVisto = true;
     if ($('d-sair').open) $('d-sair').close();
