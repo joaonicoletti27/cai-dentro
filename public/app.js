@@ -67,7 +67,7 @@ function comConta(f) { if (E) return f(); depois = f; C.abrir('criar'); }
 let sumirAviso;
 function aviso(msg) { const n = $('aviso-conta'); n.textContent = msg; if (n.matches(':popover-open')) n.hidePopover(); n.showPopover(); clearTimeout(sumirAviso); sumirAviso = setTimeout(() => n.hidePopover(), 5000); }
 
-const pagina = () => { const h = location.hash.slice(1); return h === 'torneios' || h.startsWith('torneios/') ? 'torneios' : token && (h === 'admin' || h.startsWith('admin/')) ? 'admin' : NOME[h] || h === 'ranking' || h === 'salas' || h === 'loja' || (['perfil', 'inventario'].includes(h) && token) ? h : h === 'truco' || h === 'sinuca' ? 'salas' : 'inicio'; };
+const pagina = () => { const h = location.hash.slice(1); return h === 'torneios' || h.startsWith('torneios/') ? 'torneios' : token && (h === 'admin' || h.startsWith('admin/')) ? 'admin' : NOME[h] || h === 'ranking' || h === 'loja' || (['perfil', 'inventario'].includes(h) && token) ? h : 'inicio'; };
 function desenhar() {
   const jogando = !!E?.jogo;
   vestir(E?.eu.usa, E?.jogo?.usaDele);
@@ -86,7 +86,7 @@ function desenhar() {
   pararSinuca(); pararTruco();
   fimVisto = false;
   const pg = pagina();
-  document.querySelectorAll('.menu-topo a,.lateral a').forEach((a) => { const on = a.hash === '#' + (NOME[pg] ? 'salas' : pg); a.classList.toggle('ativo', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.menu-topo a,.lateral a').forEach((a) => { const on = a.hash === '#' + (NOME[pg] ? 'inicio' : pg); a.classList.toggle('ativo', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('entrar').hidden = $('criar').hidden = !!E; $('saldo').hidden = !E; $('avatar').classList.toggle('vago-av', !E);
   $('avatar').setAttribute('aria-label', E ? 'Meu perfil' : 'Ajustes e regras');
   if (E) {
@@ -104,11 +104,10 @@ function desenhar() {
     $('espera-nota').textContent = `Se sair, suas ${fichas(s.custo)} fichas voltam inteiras.`;
     relogioDaFila();
   }
-  $('p-inicio').hidden = pg !== 'inicio'; $('p-ranking').hidden = pg !== 'ranking'; $('p-perfil').hidden = pg !== 'perfil'; $('p-salas').hidden = pg !== 'salas'; $('p-loja').hidden = pg !== 'loja'; $('p-inventario').hidden = pg !== 'inventario'; for (const n of document.querySelectorAll('.so-conta')) n.hidden = !E; $('p-torneios').hidden = pg !== 'torneios'; $('p-admin').hidden = pg !== 'admin'; $('pf-admin').hidden = !E?.eu.dono; Copa.chamar(); $('p-valores').hidden = !NOME[pg];
+  $('p-inicio').hidden = pg !== 'inicio'; $('p-ranking').hidden = pg !== 'ranking'; $('p-perfil').hidden = pg !== 'perfil'; $('p-loja').hidden = pg !== 'loja'; $('p-inventario').hidden = pg !== 'inventario'; for (const n of document.querySelectorAll('.so-conta')) n.hidden = !E; $('p-torneios').hidden = pg !== 'torneios'; $('p-admin').hidden = pg !== 'admin'; $('pf-admin').hidden = !E?.eu.dono; Copa.chamar(); $('p-valores').hidden = !NOME[pg];
   // O perfil é buscado ao abrir e quando algo dele muda, não a cada novidade do salão.
   const pf = pg === 'perfil' && E ? JSON.stringify(E.eu) : ''; if (pf && pf !== perfilVisto) C.atualizar(); perfilVisto = pf;
-  if (pg === 'inicio') desenharInicio();
-  else if (pg === 'ranking') desenharRanking();
+  if (pg === 'ranking') desenharRanking();
   else if (pg === 'torneios') Copa.desenhar();
   else if (pg === 'loja') Vitrine.desenhar();
   else if (pg === 'inventario') Vitrine.inventario();
@@ -138,21 +137,6 @@ function relogioDaFila() {
 }
 setInterval(relogioDaFila, 500);
 function irPara(pg) { location.hash = pg; }
-const TITULO = { paulista: ['Truco', 'Paulista'], mineiro: ['Truco', 'Mineiro'], bola8: ['Sinuca', 'Bola 8'], bola9: ['Sinuca', 'Bola 9'], brasileira: ['Sinuca', 'Brasileira'] };
-const LEMA = { paulista: 'A vira manda na manilha', mineiro: 'Manilha fixa, zap é rei', bola8: 'Lisas contra listradas', bola9: 'Da menor até a 9', brasileira: 'Bola da vez e pontos' };
-let abertasNaTela = '';
-function desenharInicio() {
-  const chave = JSON.stringify([Object.keys(salas()), E?.fila, (E ?? P).mesas.length]); if (chave === abertasNaTela) return; abertasNaTela = chave;
-  $('abertas').replaceChildren(...Object.keys(NOME).map((m) => {
-    const abertas = E?.fila?.modo === m ? [] : Object.keys(salas()).filter((k) => k.startsWith(m + ':')).map((k) => +k.split(':')[1]);
-    const texto = abertas.length ? `Tem gente esperando: ${abertas.sort((a, b) => a - b).map((v) => `${salaDe(v).nome} (${fichas(v)})`).join(', ')}` : LEMA[m];
-    const b = el('button', { className: 'forte', textContent: 'Jogar', onclick: () => irPara(m) });
-    b.setAttribute('aria-label', 'Jogar ' + NOME[m]);
-    const vivo = el('span', { className: 'vivo' }), [antes, nome] = TITULO[m]; vivo.dataset.vivo = m;
-    // O card inteiro leva à modalidade; o botão é o caminho do teclado.
-    return el('article', { className: `aberta m-${m}${abertas.length ? ' tem' : ''}`, onclick: (e) => { if (e.target !== b) irPara(m); } }, el('h3', {}, el('small', { textContent: antes }), ' ' + nome), el('p', { textContent: texto }), el('div', {}, b, vivo));
-  }));
-}
 const mesPorExtenso = (mes) => new Date(mes + '-15T12:00:00Z').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (l) => l.toUpperCase());
 const quanto = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 const aproveitamento = (l) => Math.round((l.vitorias / l.partidas) * 100) + '%';
@@ -182,7 +166,7 @@ function desenharRanking() {
   }));
   $('minha-pos').replaceChildren(...(eu
     ? [el('strong', { textContent: eu.pos + 'º' }), el('p', {}, el('b', { textContent: 'Sua posição' }), `${eu.xp.toLocaleString('pt-BR')} XP no mês · ${quanto(eu.vitorias, 'vitória', 'vitórias')} em ${quanto(eu.partidas, 'partida', 'partidas')}`), el('span', { textContent: `XP total: ${R.total.toLocaleString('pt-BR')}` })]
-    : [el('p', {}, el('b', { textContent: `Você ainda não está no ranking de ${jogo}` }), 'Uma partida valendo fichas já coloca você na lista.'), el('button', { className: 'forte', textContent: 'Jogar ' + jogo, onclick: () => irPara('salas') })]));
+    : [el('p', {}, el('b', { textContent: `Você ainda não está no ranking de ${jogo}` }), 'Uma partida valendo fichas já coloca você na lista.'), el('button', { className: 'forte', textContent: 'Jogar ' + jogo, onclick: () => { irPara('inicio'); addEventListener('hashchange', () => $('jogos-' + jogo).scrollIntoView(), { once: true }); } })]));
   $('campeoes').replaceChildren(...(campeoes.length
     ? campeoes.map((m) => el('div', {}, el('b', { textContent: mesPorExtenso(m.mes) }), ...m.podio.map((p) => el('span', { className: 'm' + p.pos }, el('i', { textContent: p.pos + 'º' }), `${p.nome} · ${p.xp.toLocaleString('pt-BR')} XP`))))
     : [el('p', { className: 'nota', textContent: 'Os primeiros campeões aparecem aqui quando o mês virar.' })]));
@@ -330,7 +314,6 @@ $('entrar').onclick = () => { depois = null; C.abrir('login'); };
 $('criar').onclick = () => { depois = null; C.abrir('criar'); };
 $('escolher').onclick = () => $('jogos').scrollIntoView();
 document.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => irPara(b.dataset.ir)));
-$('ir-sinuca').onclick = () => irPara('salas');
 $('cancelar').onclick = () => pedir('cancelar');
 $('treinar').onclick = () => { const m = pagina(); comConta(() => pedir('treino', { modo: m })); };
 $('recarregar').onclick = () => pedir('recarregar');

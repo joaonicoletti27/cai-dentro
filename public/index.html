@@ -39,7 +39,7 @@
 
 <header class="topo" id="topo">
   <a href="#inicio" class="logo" aria-label="Cai Dentro: página inicial"><img src="/img/logo.png" width="380" height="80" alt="Cai Dentro"></a>
-  <nav class="menu-topo" aria-label="Principal"><a href="#inicio">Início</a><a href="#salas">Salas</a><a href="#torneios">Torneios</a><a href="#ranking">Ranking</a><a href="#loja">Loja</a><a href="#inventario" class="so-conta" hidden>Inventário</a></nav>
+  <nav class="menu-topo" aria-label="Principal"><a href="#inicio">Início</a><a href="#torneios">Torneios</a><a href="#ranking">Ranking</a><a href="#loja">Loja</a><a href="#inventario" class="so-conta" hidden>Inventário</a></nav>
   <div class="conta">
     <input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume dos sons"><button class="icone bt-som" type="button"><svg><use href="#i-som"/></svg></button>
     <button id="recarregar" class="claro" hidden>Recarregar</button>
@@ -49,7 +49,7 @@
   </div>
 </header>
 <nav class="lateral" id="lateral" aria-label="Seções">
-  <a href="#inicio"><svg><use href="#i-inicio"/></svg>Início</a><a href="#salas"><svg><use href="#i-truco"/></svg>Salas</a><a href="#torneios"><svg><use href="#i-torneio"/></svg>Torneios</a><a href="#ranking"><svg><use href="#i-ranking"/></svg>Ranking</a><a href="#loja"><svg><use href="#i-loja"/></svg>Loja</a><a href="#inventario" class="so-conta" hidden><svg><use href="#i-inventario"/></svg>Inventário</a><button id="menu-amigos" class="m-amigos" type="button" hidden><svg><use href="#i-amigos"/></svg><span>Amigos</span><em class="am-selo" hidden></em></button><button class="bt-som" type="button"><svg><use href="#i-som"/></svg><span>Som</span></button>
+  <a href="#inicio"><svg><use href="#i-inicio"/></svg>Início</a><a href="#torneios"><svg><use href="#i-torneio"/></svg>Torneios</a><a href="#ranking"><svg><use href="#i-ranking"/></svg>Ranking</a><a href="#loja"><svg><use href="#i-loja"/></svg>Loja</a><a href="#inventario" class="so-conta" hidden><svg><use href="#i-inventario"/></svg>Inventário</a><button id="menu-amigos" class="m-amigos" type="button" hidden><svg><use href="#i-amigos"/></svg><span>Amigos</span><em class="am-selo" hidden></em></button><button class="bt-som" type="button"><svg><use href="#i-som"/></svg><span>Som</span></button>
 </nav>
 
 <div class="miolo" id="miolo">
@@ -65,28 +65,17 @@
       <div class="chamada"><span class="vivo" data-vivo></span><h1>Aqui é jogo de verdade.</h1><p>Truco e sinuca em um só lugar.</p><button id="escolher" class="forte">Escolher jogo <span aria-hidden="true">→</span></button></div>
       <div class="foto" aria-hidden="true"></div>
     </section>
-    <div class="corpo">
-      <h2 id="jogos">Escolha seu jogo</h2>
-      <div class="jogos">
-        <section class="j-truco"><h3>Truco</h3><div><button data-ir="paulista">Paulista</button><button data-ir="mineiro">Mineiro</button></div></section>
-        <section class="j-sinuca"><h3>Sinuca</h3><div><button id="ir-sinuca">1 contra 1</button></div></section>
-      </div>
-      <h2>Salas abertas</h2>
-      <div id="abertas" class="abertas"></div>
+    <div class="corpo salas" id="jogos">
+      <h2 class="risco" id="jogos-truco">Truco</h2>
+      <div class="capas duas"><a href="#paulista"><picture><source media="(max-width:760px)" srcset="/img/sala-paulista-celular.jpg"><img src="/img/sala-paulista.jpg" alt="Truco Paulista: entrar"></picture><span class="vivo" data-vivo="paulista"></span></a><a href="#mineiro"><picture><source media="(max-width:760px)" srcset="/img/sala-mineiro-celular.jpg"><img src="/img/sala-mineiro.jpg" alt="Truco Mineiro: entrar"></picture><span class="vivo" data-vivo="mineiro"></span></a></div>
+      <h2 class="risco" id="jogos-sinuca">Sinuca</h2>
+      <div class="capas"><a href="#bola8"><picture><source media="(max-width:760px)" srcset="/img/sala-bola8-celular.jpg"><img src="/img/sala-bola8.jpg" alt="Bola 8: entrar"></picture><span class="vivo" data-vivo="bola8"></span></a><a href="#bola9"><picture><source media="(max-width:760px)" srcset="/img/sala-bola9-celular.jpg"><img src="/img/sala-bola9.jpg" alt="Bola 9: entrar"></picture><span class="vivo" data-vivo="bola9"></span></a><a href="#brasileira"><picture><source media="(max-width:760px)" srcset="/img/sala-brasileira-celular.jpg"><img src="/img/sala-brasileira.jpg" alt="Sinuca Brasileira: entrar"></picture><span class="vivo" data-vivo="brasileira"></span></a></div>
       <p class="nota">Fichas fictícias, sem valor em dinheiro.</p>
     </div>
   </main>
 
-  <main id="p-salas" class="corpo salas" hidden>
-    <div class="s-topo"><h1>Escolha sua sala</h1><span class="vivo" data-vivo></span></div>
-    <h2 class="risco">Truco</h2>
-    <div class="capas duas"><a href="#paulista"><picture><source media="(max-width:760px)" srcset="/img/sala-paulista-celular.jpg"><img src="/img/sala-paulista.jpg" alt="Truco Paulista: entrar"></picture><span class="vivo" data-vivo="paulista"></span></a><a href="#mineiro"><picture><source media="(max-width:760px)" srcset="/img/sala-mineiro-celular.jpg"><img src="/img/sala-mineiro.jpg" alt="Truco Mineiro: entrar"></picture><span class="vivo" data-vivo="mineiro"></span></a></div>
-    <h2 class="risco">Sinuca</h2>
-    <div class="capas"><a href="#bola8"><picture><source media="(max-width:760px)" srcset="/img/sala-bola8-celular.jpg"><img src="/img/sala-bola8.jpg" alt="Bola 8: entrar"></picture><span class="vivo" data-vivo="bola8"></span></a><a href="#bola9"><picture><source media="(max-width:760px)" srcset="/img/sala-bola9-celular.jpg"><img src="/img/sala-bola9.jpg" alt="Bola 9: entrar"></picture><span class="vivo" data-vivo="bola9"></span></a><a href="#brasileira"><picture><source media="(max-width:760px)" srcset="/img/sala-brasileira-celular.jpg"><img src="/img/sala-brasileira.jpg" alt="Sinuca Brasileira: entrar"></picture><span class="vivo" data-vivo="brasileira"></span></a></div>
-  </main>
-
   <main id="p-valores" class="corpo valores" hidden>
-    <a href="#salas" class="volta">‹ Salas / <span id="familia"></span></a>
+    <a href="#inicio" class="volta">‹ Início / <span id="familia"></span></a>
     <section class="faixa" id="faixa"><h1 id="titulo-mesas"></h1><p>Escolha o valor da sala</p><span id="faixa-vivo" class="vivo"></span></section>
     <div class="filtros"><div id="modos" class="modos" role="group" aria-label="Modalidade"></div><div class="acoes"><button id="treinar" class="claro">Treinar com o robô, de graça</button><button class="claro" data-regras>Ver as regras</button></div></div>
     <div id="niveis" class="niveis" role="group" aria-label="Filtrar salas por faixa"></div>
