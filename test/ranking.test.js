@@ -77,7 +77,7 @@ test('partidas de antes do XP entram no ranking, sem contar duas vezes', () => {
 test('as capas do pódio e a coroa são entregues pelo site', async () => {
   const { servidor, parar } = criarServidor({ arquivo: ':memory:' }); await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   try {
-    for (const [nome, tipo] of [['podio-truco.jpg', 'image/jpeg'], ['podio-truco-celular.jpg', 'image/jpeg'], ['podio-sinuca.jpg', 'image/jpeg'], ['podio-sinuca-celular.jpg', 'image/jpeg'], ['coroa.webp', 'image/webp']]) {
+    for (const [nome, tipo] of [['podio-truco.webp', 'image/webp'], ['podio-truco-celular.webp', 'image/webp'], ['podio-sinuca.webp', 'image/webp'], ['podio-sinuca-celular.webp', 'image/webp'], ['coroa.webp', 'image/webp']]) {
       const r = await fetch(`http://127.0.0.1:${servidor.address().port}/img/${nome}`);
       assert.equal(r.status, 200, nome); assert.equal(r.headers.get('content-type'), tipo); assert.ok((await r.arrayBuffer()).byteLength > 10000);
     }

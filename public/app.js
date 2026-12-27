@@ -150,13 +150,13 @@ function desenharRanking() {
   $('podio').replaceChildren(...[1, 0, 2].map((i) => {
     const l = lista[i], sou = l && eu?.pos === l.pos;
     return el('div', { className: `degrau d${i + 1}${l ? '' : ' vago'}${sou ? ' sou' : ''}` },
-      ...(i ? [] : [el('img', { className: 'd-coroa', src: '/img/coroa.webp', alt: '', width: 280, height: 210 })]),
+      ...(i ? [] : [el('img', { className: 'd-coroa', src: '/img/coroa.webp?2', alt: '', width: 280, height: 210 })]),
       el('div', { className: 'd-aro' }, l ? porAvatar(el('span', { className: 'avatar' }), l.nome, l.foto) : el('span', { className: 'avatar', textContent: '?' })),
       l ? el('button', { className: 'd-nome elo-nick', textContent: l.nome + (sou ? ' (você)' : ''), onclick: () => C.verJogador(l.nome) }) : el('b', { className: 'd-nome', textContent: 'Vaga aberta' }), el('span', { className: 'd-xp', textContent: l ? `${l.xp.toLocaleString('pt-BR')} XP` : 'Pode ser sua' }),
       el('div', { className: 'd-pedestal' }, el('i', { className: 'd-tampo' }), el('div', { className: 'bloco' }, el('strong', { textContent: i + 1 + 'º' }), el('span', { className: 'd-premio' }, el('small', { textContent: 'Prêmio' }), el('b', { textContent: fichas(R.premios[i]) }), ' fichas'))));
   }));
   $('tabela').hidden = !lista.length;
-  $('ranking').replaceChildren(...lista.map((l) => {
+  $('r-linhas').replaceChildren(...lista.map((l) => {
     const td = (rotulo, texto) => { const n = el('td', { textContent: texto }); n.dataset.r = rotulo; return n; };
     return el('tr', { className: (l.pos <= 10 ? 'dez' : '') + (l.pos <= 3 ? ' m' + l.pos : '') + (eu?.pos === l.pos ? ' sou' : '') }, el('td', { className: 't-pos' }, el('b', { textContent: l.pos + 'º' })), el('td', { className: 't-nome' }, porAvatar(el('span', { className: 'avatar' }), l.nome, l.foto), el('button', { className: 'elo-nick', textContent: l.nome + (eu?.pos === l.pos ? ' (você)' : ''), onclick: () => C.verJogador(l.nome) })),
       td(l.partidas === 1 ? 'partida' : 'partidas', l.partidas), td(l.vitorias === 1 ? 'vitória' : 'vitórias', l.vitorias), td('aprov.', aproveitamento(l)), el('td', { className: 't-xp', textContent: l.xp.toLocaleString('pt-BR') }, el('small', { textContent: ' XP' })));
