@@ -2,8 +2,8 @@ import { porAvatar } from './avatar.js';
 import { tocar } from './som.js';
 const $ = (id) => document.getElementById(id);
 const TRUCO = ['paulista', 'mineiro'];
-// Capa da coleção ou enviada pelo dono. Na lista vai a versão pequena.
-export const capaDe = (c, pequena) => (/^[a-f0-9]{32}$/.test(c) ? '/capa/' + c : `/img/torneio-${c}${pequena ? '-p' : ''}.jpg`);
+// Capa da coleção ou enviada pelo dono. Na lista vai a versão pequena. O número no fim muda quando as imagens mudam.
+export const capaDe = (c, pequena) => (/^[a-f0-9]{32}$/.test(c) ? '/capa/' + c : `/img/torneio-${c}${pequena ? '-p' : ''}.jpg?2`);
 
 // Lista, página do torneio com a chave e a chamada para a mesa.
 export function criarTorneios({ el, icone, fichas, modos, mandar, ler, aviso, comConta, eu, irPara, onde, jogando }) {
