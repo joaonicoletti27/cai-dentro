@@ -33,5 +33,5 @@ export const mesDe = (ms) => diaDe(ms).slice(0, 7);
 export const fimDoMes = (ms) => { const d = new Date(ms - FUSO); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) + FUSO; };
 export const jogoDe = (modo) => (modo === 'paulista' || modo === 'mineiro' ? 'truco' : 'sinuca');
 
-// Quantos avatares prontos existem (public/img/av-1.svg em diante).
+// Quantos avatares prontos existem (public/img/av-1.webp em diante).
 export const AVATARES = 6;

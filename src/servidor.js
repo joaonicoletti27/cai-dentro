@@ -21,7 +21,8 @@ const ARQUIVOS = {
   '/fisica.js': ['fisica.js', 'text/javascript'], '/estilo.css': ['estilo.css', 'text/css'],
   ...Object.fromEntries(['capa.jpg', 'capa-celular.jpg', 'podio-truco.webp', 'podio-truco-celular.webp', 'podio-sinuca.webp', 'podio-sinuca-celular.webp', 'coroa.webp', ...['classico', 'premium', 'shadow', 'bone', 'royal', 'eclipse'].map((t) => `taco-${t}.webp`), 'truco.jpg', 'sinuca.jpg', ...['raiz', 'faroeste', 'shogun', 'reliquia', 'imperial', 'draconica'].flatMap((v) => [`verso-${v}.webp`, `verso-${v}-p.webp`, `verso-${v}-m.webp`]), ...['boteco', 'sinuca', 'praia', 'campo', 'quebrada'].flatMap((f) => [`fundo-${f}.webp`, `fundo-${f}-p.webp`]), ...['classica', 'boteco', 'rua', 'atlantida', 'imperial', 'eclipse'].map((m) => `mesa-${m}.webp`), 'feltro.jpg', 'logo.png', 'logo-mesa.png', ...['paulista', 'mineiro', 'bola8', 'bola9', 'brasileira'].flatMap((m) => [`sala-${m}.jpg`, `sala-${m}-celular.jpg`, `foto-${m}.jpg`])].map((n) => ['/img/' + n, ['img/' + n, n.endsWith('png') ? 'image/png' : n.endsWith('webp') ? 'image/webp' : 'image/jpeg']])),
   ...Object.fromEntries(CAPAS.flatMap((c) => [`torneio-${c}.jpg`, `torneio-${c}-p.jpg`]).map((n) => ['/img/' + n, ['img/' + n, 'image/jpeg']])),
-  ...Object.fromEntries(['av-robo', ...Array.from({ length: AVATARES }, (_, i) => 'av-' + (i + 1))].map((n) => [`/img/${n}.svg`, [`img/${n}.svg`, 'image/svg+xml']])),
+  '/img/av-robo.svg': ['img/av-robo.svg', 'image/svg+xml'],
+  ...Object.fromEntries(Array.from({ length: AVATARES }, (_, i) => `img/av-${i + 1}.webp`).map((n) => ['/' + n, [n, 'image/webp']])),
 };
 const SEGURANCA = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",

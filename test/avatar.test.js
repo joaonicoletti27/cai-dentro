@@ -11,7 +11,7 @@ import { criarServidor } from '../src/servidor.js';
 
 test('cada avatar tem nome e desenho, e conta nova já nasce com um', () => {
   assert.equal(NOMES.length, AVATARES);
-  for (let i = 1; i <= AVATARES; i++) assert.ok(existsSync(new URL(`../public/img/av-${i}.svg`, import.meta.url)));
+  for (let i = 1; i <= AVATARES; i++) assert.ok(existsSync(new URL(`../public/img/av-${i}.webp`, import.meta.url)));
   const b = new Banco(':memory:'), ids = 'ABCDEF'.split('').map((n) => b.criarJogador('Nome' + n).id);
   const fotos = ids.map((id) => b.db.prepare('SELECT foto FROM contas WHERE id = ?').get(id).foto);
   assert.equal(new Set(fotos).size, 6, 'contas seguidas ganham avatares diferentes'); for (const f of fotos) assert.match(f, /^av-[1-6]$/);
@@ -39,6 +39,6 @@ test('pelo site: trocar de avatar, recusar valores ruins e não denunciar um mod
     for (const ruim of [0, 7, 1.5, '3', null, 'robo']) assert.equal(await post('avatar', { avatar: ruim }, a), 400);
     assert.equal(await post('avatar', { avatar: 1 }), 401); assert.equal(await foto(), 'av-4');
     assert.equal(await post('denunciar', { nick: 'Ana', motivo: 'foto' }, b), 400);
-    for (const n of ['av-1', 'av-6', 'av-robo']) { const r = await fetch(`${base}/img/${n}.svg`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/svg+xml'); }
+    for (const [n, tipo] of [['av-1.webp', 'image/webp'], ['av-6.webp', 'image/webp'], ['av-robo.svg', 'image/svg+xml']]) { const r = await fetch(`${base}/img/${n}`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), tipo); }
   } finally { parar?.(); servidor.closeAllConnections(); servidor.close(); }
 });

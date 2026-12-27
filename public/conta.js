@@ -1,4 +1,4 @@
-import { porAvatar, AVATARES } from './avatar.js';
+import { porAvatar, desenhoDe, AVATARES } from './avatar.js';
 const $ = (id) => document.getElementById(id);
 const NIVEL_CHAMAR = { todos: 'Todos', amigos: 'Só amigos', ninguem: 'Ninguém' };
 
@@ -124,7 +124,7 @@ export function criarConta({ el, fichas, token, entrou, saiu, aviso, publico, eu
   $('foto-trocar').onclick = () => {
     const d = $('d-conta'), fechar = el('button', { type: 'button', className: 'icone j-fechar', textContent: '×', onclick: () => d.close() }); fechar.setAttribute('aria-label', 'Fechar');
     const modelo = (nome, i) => {
-      const id = 'av-' + (i + 1), b = el('button', { type: 'button', className: D?.foto === id ? 'ativo' : '' }, el('img', { src: `/img/${id}.svg`, alt: '', width: 112, height: 112 }), el('span', { textContent: nome })); b.setAttribute('aria-pressed', D?.foto === id);
+      const id = 'av-' + (i + 1), b = el('button', { type: 'button', className: D?.foto === id ? 'ativo' : '' }, el('img', { src: desenhoDe(id), alt: '', width: 112, height: 112 }), el('span', { textContent: nome })); b.setAttribute('aria-pressed', D?.foto === id);
       b.onclick = async () => { try { await mandar('avatar', { avatar: i + 1 }); d.close(); aviso('Avatar trocado.'); atualizar(); } catch (e) { aviso(e.message); } };
       return b;
     };
