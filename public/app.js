@@ -114,19 +114,16 @@ function desenhar() {
   else if (NOME[pg]) desenharMesas(pg);
   pintarVivos();
 }
-// Os números ao vivo mudam no lugar, sem redesenhar a página. Sem ninguém, vira convite.
-const esperandoEm = (m) => Object.keys(salas()).filter((k) => k.startsWith(m + ':') && !(E?.fila?.modo === m && +k.split(':')[1] === E.fila.entrada)).length;
-function textoVivo(m) {
-  const j = V.modos[m] ?? 0, e = esperandoEm(m);
-  return [j && `${j.toLocaleString('pt-BR')} jogando`, e && `${e} esperando`].filter(Boolean).join(' · ');
-}
+// Os números ao vivo mudam no lugar, sem redesenhar a página.
+// Quem joga mais quem espera, contando você. Sem a entrada, soma todas as salas da modalidade.
+const jogadoresEm = (m, entrada) => entrada === undefined ? (V.modos[m] ?? 0) + Object.keys(salas()).filter((k) => k.startsWith(m + ':')).length : (V.salas[`${m}:${entrada}`] ?? 0) + (salas()[`${m}:${entrada}`] ? 1 : 0);
 function pintarVivos() {
-  const por = (n, texto, vazio) => { const t = texto || vazio; if (n.textContent !== t) n.textContent = t; n.classList.toggle('ninguem', !texto); };
+  const por = (n, q, texto) => { if (n.textContent !== texto) n.textContent = texto; n.classList.toggle('ninguem', !q); }, gente = (q) => quanto(q, 'jogador', 'jogadores');
   for (const n of document.querySelectorAll('[data-vivo]')) {
     const m = n.dataset.vivo;
-    if (m) por(n, textoVivo(m), 'Seja o primeiro'); else por(n, V.n ? quanto(V.n, 'jogador on-line', 'jogadores on-line') : '', 'Seja o primeiro a cair dentro');
+    if (m) por(n, jogadoresEm(m), gente(jogadoresEm(m))); else por(n, V.n, V.n ? quanto(V.n, 'jogador on-line', 'jogadores on-line') : 'Seja o primeiro a cair dentro');
   }
-  for (const n of document.querySelectorAll('[data-sala]')) { const q = V.salas[n.dataset.sala]; n.textContent = q ? `${q.toLocaleString('pt-BR')} jogando` : n.dataset.vazio; }
+  for (const n of document.querySelectorAll('[data-sala]')) { const [m, entrada] = n.dataset.sala.split(':'), q = jogadoresEm(m, entrada); por(n, q, gente(q)); }
 }
 const salas = () => (E ?? P).salas;
 const salaDe = (entrada) => (E ?? P).mesas.find((s) => s.entrada === entrada);
@@ -191,8 +188,8 @@ function desenharMesas(m) {
     const b = minha ? el('button', { className: 'claro', textContent: 'Sair da fila', onclick: () => pedir('cancelar') }) : el('button', { className: 'forte', textContent: gente ? 'Jogar' : 'Entrar', disabled: !!E?.fila || falta, onclick: () => comConta(() => pedir('mesa', { modo: m, entrada: s.entrada })) });
     if (!minha) b.setAttribute('aria-label', `${gente ? 'Jogar agora' : 'Entrar'} na sala ${s.nome}, entrada ${fichas(s.entrada)}`);
     const par = (t, v) => el('div', {}, el('span', { textContent: t }), el('b', { textContent: v }));
-    const estado = el('em', { className: minha || gente ? 'cheia' : falta ? 'falta' : '' }, minha ? 'Na fila ' : gente ? '1 esperando' : '');
-    const vivo = el('span'); vivo.dataset.sala = `${m}:${s.entrada}`; vivo.dataset.vazio = minha || gente ? '' : falta ? 'Faltam fichas' : 'Mesa livre';
+    const estado = el('em', { className: minha || gente ? 'cheia' : falta ? 'falta' : '' }, minha ? 'Na fila ' : gente ? '1 esperando' : falta ? 'Faltam fichas' : '');
+    const vivo = el('span'); vivo.dataset.sala = `${m}:${s.entrada}`;
     if (minha) { const t = el('span'); t.dataset.fila = ''; estado.append(t); }
     estado.append(vivo);
     return el('article', { className: `mesa s${s.n} f${faixas.indexOf(s.faixa) + 1}${minha || gente ? ' quente' : ''}` },
