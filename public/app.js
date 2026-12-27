@@ -67,7 +67,7 @@ function comConta(f) { if (E) return f(); depois = f; C.abrir('criar'); }
 let sumirAviso;
 function aviso(msg) { const n = $('aviso-conta'); n.textContent = msg; if (n.matches(':popover-open')) n.hidePopover(); n.showPopover(); clearTimeout(sumirAviso); sumirAviso = setTimeout(() => n.hidePopover(), 5000); }
 
-const pagina = () => { const h = location.hash.slice(1); return h === 'torneios' || h.startsWith('torneios/') ? 'torneios' : token && (h === 'admin' || h.startsWith('admin/')) ? 'admin' : NOME[h] || h === 'ranking' || h === 'loja' || (['perfil', 'inventario'].includes(h) && token) ? h : 'inicio'; };
+const pagina = () => { const h = location.hash.slice(1); return h === 'torneios' || h.startsWith('torneios/') ? 'torneios' : token && (h === 'admin' || h.startsWith('admin/')) ? 'admin' : NOME[h] || ['ranking', 'loja', 'termos', 'privacidade'].includes(h) || (['perfil', 'inventario'].includes(h) && token) ? h : 'inicio'; };
 function desenhar() {
   const jogando = !!E?.jogo;
   vestir(E?.eu.usa, E?.jogo?.usaDele);
@@ -104,7 +104,7 @@ function desenhar() {
     $('espera-nota').textContent = `Se sair, suas ${fichas(s.custo)} fichas voltam inteiras.`;
     relogioDaFila();
   }
-  $('p-inicio').hidden = pg !== 'inicio'; $('p-ranking').hidden = pg !== 'ranking'; $('p-perfil').hidden = pg !== 'perfil'; $('p-loja').hidden = pg !== 'loja'; $('p-inventario').hidden = pg !== 'inventario'; for (const n of document.querySelectorAll('.so-conta')) n.hidden = !E; $('p-torneios').hidden = pg !== 'torneios'; $('p-admin').hidden = pg !== 'admin'; $('pf-admin').hidden = !E?.eu.dono; Copa.chamar(); $('p-valores').hidden = !NOME[pg];
+  $('p-inicio').hidden = pg !== 'inicio'; $('p-ranking').hidden = pg !== 'ranking'; $('p-perfil').hidden = pg !== 'perfil'; $('p-loja').hidden = pg !== 'loja'; $('p-inventario').hidden = pg !== 'inventario'; for (const n of document.querySelectorAll('.so-conta')) n.hidden = !E; $('p-torneios').hidden = pg !== 'torneios'; $('p-admin').hidden = pg !== 'admin'; $('p-termos').hidden = pg !== 'termos'; $('p-privacidade').hidden = pg !== 'privacidade'; $('pe-site').hidden = pg === 'admin'; $('pf-admin').hidden = !E?.eu.dono; Copa.chamar(); $('p-valores').hidden = !NOME[pg];
   // O perfil é buscado ao abrir e quando algo dele muda, não a cada novidade do salão.
   const pf = pg === 'perfil' && E ? JSON.stringify(E.eu) : ''; if (pf && pf !== perfilVisto) C.atualizar(); perfilVisto = pf;
   if (pg === 'ranking') desenharRanking();
@@ -314,7 +314,7 @@ document.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => irPara(
 $('cancelar').onclick = () => pedir('cancelar');
 $('treinar').onclick = () => { const m = pagina(); comConta(() => pedir('treino', { modo: m })); };
 $('recarregar').onclick = () => pedir('recarregar');
-const abrirRegras = () => { $('regras').showModal(); $('regras').scrollTop = 0; };
+const abrirRegras = (e) => { const parte = e?.currentTarget?.dataset.regras; $('regras').showModal(); $('regras').scrollTop = 0; if (parte) $('regras-' + parte).scrollIntoView(); };
 document.querySelectorAll('[data-regras]').forEach((b) => (b.onclick = abrirRegras)); $('ajustes').onclick = abrirRegras;
 $('avatar').onclick = () => (E ? irPara('perfil') : abrirRegras());
 const temas = document.querySelectorAll('[name=tema],[name=tema-perfil]'), marcarTema = () => temas.forEach((t) => (t.checked = t.value === tema.atual()));
@@ -344,6 +344,16 @@ for (const a of document.querySelectorAll('a.logo')) a.onclick = (e) => {
   e.preventDefault(); if (!E?.jogo) { irPara('inicio'); return scrollTo(0, 0); }
   if (E.jogo.fase === 'fim') sairDoFim('inicio', () => scrollTo(0, 0)); else pedirSaida(true);
 };
+// Termos e Privacidade: o índice leva à cláusula. No celular ele começa fechado.
+for (const b of document.querySelectorAll('[data-clausula]')) b.onclick = () => { const s = $(b.dataset.clausula); s.focus({ preventScroll: true }); s.scrollIntoView(); };
+if (matchMedia('(max-width:900px)').matches) document.querySelectorAll('.doc-indice').forEach((d) => (d.open = false));
+// Rodapé: o que é da conta pede a conta antes; tocar na página em que já se está leva ao alto dela.
+for (const a of document.querySelectorAll('#pe-site nav a')) a.onclick = (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if ('conta' in a.dataset && !E) { e.preventDefault(); return comConta(() => irPara(a.hash.slice(1))); }
+  if (a.hash === location.hash || (a.hash === '#inicio' && pagina() === 'inicio')) { e.preventDefault(); scrollTo(0, 0); }
+};
+$('ps-ano').textContent = Math.max(2026, new Date().getFullYear());
 for (const b of document.querySelectorAll('.bt-som')) b.onclick = () => { som.alternar(); if (!som.mudo) tocar('mensagem'); };
 for (const v of document.querySelectorAll('.vol')) { v.oninput = () => som.porVolume(+v.value); v.onchange = () => tocar('bola', { forca: 0.8 }); }
 som.aoMudar(() => {

@@ -33,7 +33,7 @@ export function criarConta({ el, fichas, token, entrou, saiu, aviso, publico, eu
   const teste = () => (publico().email === 'teste' ? ' Modo de teste: o código está no arquivo dados/emails-de-teste.txt.' : '');
   function vista(v) {
     const conta = v === 'login' || v === 'criar';
-    $('e-abas').hidden = $('bt-google').hidden = $('e-ou').hidden = !conta;
+    $('e-aceite').hidden = $('e-abas').hidden = $('bt-google').hidden = $('e-ou').hidden = !conta;
     for (const n of ['login', 'criar', 'esqueci', 'redefinir']) $('f-' + n).hidden = n !== v;
     for (const n of ['login', 'criar']) { $('e-' + n).className = n === v ? 'ativo' : ''; $('e-' + n).setAttribute('aria-pressed', n === v); }
     $('e-titulo').textContent = { login: 'Entrar', criar: 'Criar conta', esqueci: 'Recuperar senha', redefinir: 'Criar senha nova' }[v];
