@@ -81,15 +81,25 @@ async function contarMira() {
   contei.chave = chave; contei.t = performance.now(); contei.indo = true;
   await contar(d); contei.indo = false; contarMira();
 }
+// Celular deitado: a mesa fica com quase a tela toda e os comandos viram uma faixa fina embaixo (os tamanhos casam com estilo.css).
+// Em tela comprida os jogadores vão para os lados da mesa; nas outras, para uma linha em cima. Vale o que deixar a mesa maior.
+const FAIXA = 50, FILETE = 36, LADO = 82;
+function mesaDeitada(w, h, a) {
+  const q = $('jogo'), e = getComputedStyle(q), l = q.clientWidth - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight), alto = a - parseFloat(e.paddingBottom) - FAIXA, c = 1 + CALHA / w;
+  const emCima = Math.min((l - 14) / c, ((alto - FILETE) * w) / h), nosLados = Math.min((l - 2 * LADO - 6) / c, ((alto - 5) * w) / h), lados = nosLados > emCima, css = Math.max(200, emCima, nosLados);
+  q.classList.toggle('lados', lados); q.style.setProperty('--lado', Math.floor((l - css * c - 6) / 2) + 'px');
+  return css;
+}
 function medir() {
   const larg = tela.parentElement.clientWidth;
   if (!larg) return;
   const { l, a } = janela(), deitado = a <= 520 && l > a;
   vertical = larg < 560 && !deitado;
+  if (!deitado) $('jogo').classList.remove('lados');
   const w = vertical ? A + 2 * B : L + 2 * B, h = vertical ? L + 2 * B : A + 2 * B;
   // Usa a altura que sobra na tela, para mesa e comandos caberem juntos.
   const sobra = a - caixa(tela).top - scrollY - (deitado ? 8 : $('comandos').offsetHeight + (vertical ? 16 : 32));
-  const css = Math.min(larg / (1 + CALHA / w) - 8, 1240, Math.max(vertical ? 200 : 300, (sobra * w) / h)), dpr = Math.min(devicePixelRatio || 1, 2);
+  const css = deitado ? mesaDeitada(w, h, a) : Math.min(larg / (1 + CALHA / w) - 8, 1240, Math.max(vertical ? 200 : 300, (sobra * w) / h)), dpr = Math.min(devicePixelRatio || 1, 2);
   tela.style.width = css + 'px'; tela.style.height = (css * h) / w + 'px';
   if (tela.width !== Math.round(css * dpr)) { tela.width = Math.round(css * dpr); tela.height = Math.round((css * dpr * h) / w); }
   escala = tela.width / w;

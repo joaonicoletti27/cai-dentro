@@ -48,3 +48,5 @@ export const som = {
   alternar() { if (this.mudo) { mudo = false; if (!volume) volume = 70; } else mudo = true; mudou(); },
   aoMudar(f) { ouvintes.push(f); f(); },
 };
+// A música usa a mesma saída de áudio, mas tem volume e botão próprios.
+export const saidaDeAudio = () => (ctx?.state === 'running' ? ctx : null);

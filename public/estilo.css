@@ -183,8 +183,8 @@ button.avatar{padding:0;border:0;min-height:0}
 @media(prefers-reduced-motion:reduce){.vitoria .f-cartaz h1{animation:none}.barra i{transition:none}}
 @media(max-height:520px) and (orientation:landscape){.fim{gap:10px;padding:10px 20px;align-content:start}.fim>.logo{display:none}.f-cartaz{padding:10px 20px 12px;border-radius:16px}.f-cartaz h1{font-size:34px;margin:0}#fim-texto{font-size:15px}.f-placar{margin-top:2px}.f-placar .avatar{width:38px;height:38px;font-size:17px}.f-placar>b{font-size:30px}.f-dados{gap:10px}.f-dados section{padding:8px 14px}.f-dados b{font-size:28px}.f-dados p{font-size:13px;margin-top:2px}.f-botoes button{min-height:44px;padding:4px 22px;font-size:16px}}
 /* sons */
-.vol{accent-color:var(--laranja);width:104px;height:44px;margin:0;cursor:pointer}.sem-som{color:var(--cinza)}.som-fim{position:absolute;top:16px;right:16px}.fim{position:relative}.fim>.som-fim{width:46px}
-.opcao-som{display:grid;grid-template-columns:auto auto 1fr 52px;align-items:center;gap:12px;margin:14px 0 4px}.opcao-som .vol{width:100%}.vol-n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.vol,.vol-m{accent-color:var(--laranja);width:104px;height:44px;margin:0;cursor:pointer}.sem-som{color:var(--cinza)}.som-fim{position:absolute;top:16px;right:16px}.fim{position:relative}.fim>.som-fim{width:46px}
+.opcao-som{display:grid;grid-template-columns:62px auto 1fr 74px;align-items:center;gap:12px;margin:14px 0 4px}.opcao-som :is(.vol,.vol-m){width:100%}.vol-n,.vol-mn{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:1000px){.topo .vol{display:none}}
 @media(max-width:760px){.topo:not(.topo-jogo) .bt-som{display:none}.lateral .bt-som{display:grid;gap:2px;justify-items:center;padding:7px 0;border-radius:10px;font-size:14px;font-weight:600;line-height:1.5;background:none;border:0;min-height:0}.lateral .bt-som svg{width:25px;height:25px}.topo-jogo .logo{width:29px;overflow:hidden}.topo-jogo .logo img{max-width:none}}
 @media(max-width:400px){.temas span{font-size:14px;letter-spacing:-.02em}}
@@ -395,3 +395,31 @@ html.girada #aviso-conta{left:30px}
 @media(max-width:760px) and (orientation:portrait){.du-lado{max-width:62%}.du-ele{justify-self:end;margin-right:4px}.du-eu{justify-self:start;margin-left:4px}.du-lado .avatar{width:clamp(64px,13.5vh,120px);height:clamp(64px,13.5vh,120px)}.du-vs{line-height:.7}}
 #pf-proxima{max-width:none;grid-column:1/-1}
 @media(min-width:761px) and (min-height:521px){.lado .avatar[data-elo]{margin-inline:14px}.time .avatar[data-elo]{margin-inline:6px}}
+
+/* música: a nota ganha um risco quando está desligada */
+.bt-musica{position:relative}.sem-musica{color:var(--cinza)}.sem-musica::after{content:"";position:absolute;left:50%;top:50%;width:62%;height:2.5px;border-radius:2px;background:currentColor;translate:-50% -50%;rotate:-45deg}
+@media(max-width:760px) and (orientation:portrait){#jogo.eh-sinuca .bt-musica{position:absolute;right:42px;top:41px;height:30px;min-height:30px}#jogo.eh-sinuca>.aviso{margin-inline:88px 88px}
+#jogo.eh-truco .topo-jogo .conta{display:grid;grid-template-columns:36px 36px}#jogo.eh-truco .bt-musica{order:3;grid-column:2}}
+/* sinuca com o celular deitado: mesa do tamanho da tela, comandos em uma faixa fina embaixo (os tamanhos casam com mesaDeitada em sinuca.js) */
+@media(max-height:520px) and (orientation:landscape){
+#jogo.eh-sinuca{height:100dvh;min-height:0;overflow:hidden;display:block;padding-bottom:env(safe-area-inset-bottom)}
+#jogo.eh-sinuca .placar{position:absolute;z-index:2;left:calc(8px + env(safe-area-inset-left));top:1px;margin:0;width:auto;height:33px;gap:10px}
+#jogo.eh-sinuca .topo-jogo{top:1px}#jogo.eh-sinuca .topo-jogo .icone{height:32px;min-height:32px}
+#jogo.eh-sinuca>.aviso{left:auto;top:1px;right:calc(178px + env(safe-area-inset-right));width:auto;max-width:calc(100% - 178px - 340px);height:33px;margin:0;padding:0;display:grid;align-content:center;text-align:right;font-size:11.5px;line-height:14px}
+#jogo.eh-sinuca>.tempo{position:absolute;z-index:3;left:50%;bottom:calc(46px + env(safe-area-inset-bottom));translate:-50%;margin:0;height:3px;width:min(560px,70%)}
+#jogo.eh-sinuca .sinuca{display:block;padding:36px 0 0}#jogo.eh-sinuca .area{width:100%;gap:6px;justify-content:center}#jogo.eh-sinuca #pano{border-radius:16px}
+#jogo.eh-sinuca .comandos{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(1px + env(safe-area-inset-bottom));width:auto;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+#jogo.eh-sinuca .puxador{grid-column:auto;height:36px}#jogo.eh-sinuca .puxador span{padding:0;place-items:center;font-size:12px}#jogo.eh-sinuca .alvo{top:7px;width:22px;height:22px}#jogo.eh-sinuca .cabo{top:13px;height:10px;opacity:.9}
+#jogo.eh-sinuca .c-mira .icone{width:44px;height:36px;min-height:36px}#jogo.eh-sinuca .efeito{width:44px;height:44px}
+#jogo.eh-sinuca.lados .sinuca{padding-top:5px}
+#jogo.lados .placar{display:contents}#jogo.lados .lado{position:absolute;z-index:2;top:6px;width:var(--lado);flex-direction:column!important;gap:2px;text-align:center;font-size:12px}#jogo.lados #lado-eu{left:env(safe-area-inset-left)}#jogo.lados #lado-ele{right:env(safe-area-inset-right);flex-direction:column-reverse!important}
+#jogo.lados .lado .avatar[data-elo],#jogo.lados .lado .avatar{width:44px;height:44px;margin:8px auto 6px;font-size:20px}#jogo.lados .lado>div{width:100%;padding:0 4px;overflow:hidden;text-overflow:ellipsis}#jogo.lados .chips{justify-content:center;flex-wrap:wrap}
+#jogo.lados .meio{position:absolute;z-index:2;left:env(safe-area-inset-left);top:104px;width:var(--lado);display:grid;justify-items:center}#jogo.lados .numeros{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 8px)}
+#jogo.eh-sinuca.lados>.aviso{left:calc(4px + env(safe-area-inset-left));right:auto;top:158px;height:auto;width:calc(var(--lado) - 8px);max-width:none;text-align:center;display:block}
+#jogo.eh-sinuca.lados .topo-jogo{top:auto;bottom:calc(54px + env(safe-area-inset-bottom));right:env(safe-area-inset-right);width:var(--lado)}#jogo.lados .topo-jogo .conta{display:grid;grid-template-columns:34px 34px;justify-content:center;gap:6px}
+}
+@media(max-height:520px) and (orientation:landscape){
+#jogo.lados .topo-jogo .conta{width:100%;margin:0;padding:0;grid-template-columns:36px 36px;gap:5px}
+#jogo.lados .meio{left:auto;right:env(safe-area-inset-right);top:106px}#jogo.eh-sinuca.lados>.aviso{top:168px}
+#jogo.eh-sinuca .puxador span{color:#fff;font-weight:700;text-shadow:0 0 3px #000,0 1px 4px #000,0 0 8px #000}
+}

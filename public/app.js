@@ -1,4 +1,5 @@
 import { som, tocar } from './som.js';
+import { musica } from './musica.js';
 import { nomeDoElo, porAvatar } from './avatar.js';
 import { girar } from './giro.js';
 import { criarConta } from './conta.js';
@@ -76,7 +77,7 @@ function desenhar() {
   // Um convite aceito na tela final emenda uma partida na outra: começa tudo do zero.
   if (jogando && E.jogo.numero !== partida) { if (partida !== null && fimVisto) { noFim = fimVisto = false; noSaguao = true; pararSinuca(); pararTruco(); scrollTo(0, 0); } partida = E.jogo.numero; }
   M.ajustar(!!E && (!jogando || noFim));
-  virarMesa(jogando && !noFim);
+  virarMesa(jogando && !noFim); musica.ambiente(jogando && !noFim);
   $('jogo').hidden = !jogando || noFim; $('fim').hidden = !noFim;
   for (const id of ['topo', 'lateral', 'miolo']) $(id).hidden = jogando;
   // Só avisa quem estava no site quando a partida começou, não quem recarregou a página no meio.
@@ -405,6 +406,14 @@ som.aoMudar(() => {
   document.querySelectorAll('.bt-som').forEach((b) => { b.querySelector('use').setAttribute('href', m ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', m ? 'Ligar os sons' : 'Desligar os sons'); b.title = m ? 'Ligar os sons' : 'Desligar os sons'; b.classList.toggle('sem-som', m); });
   document.querySelectorAll('.vol').forEach((v) => (v.value = m ? 0 : som.volume));
   document.querySelectorAll('.vol-n').forEach((n) => (n.textContent = m ? 'Mudo' : som.volume + '%'));
+});
+for (const b of document.querySelectorAll('.bt-musica')) b.onclick = () => { musica.alternar(); aviso(musica.ligada ? 'Música ligada.' : 'Música desligada.'); };
+for (const v of document.querySelectorAll('.vol-m')) v.oninput = () => musica.porVolume(+v.value);
+musica.aoMudar(() => {
+  const on = musica.ligada, texto = on ? 'Desligar a música' : 'Ligar a música';
+  document.querySelectorAll('.bt-musica').forEach((b) => { b.classList.toggle('sem-musica', !on); b.setAttribute('aria-label', texto); b.title = texto; });
+  document.querySelectorAll('.vol-m').forEach((v) => (v.value = on ? musica.volume : 0));
+  document.querySelectorAll('.vol-mn').forEach((n) => (n.textContent = on ? musica.volume + '%' : 'Desligada'));
 });
 const cores = $('quatro-cores');
 cores.checked = localStorage.getItem('caidentro:naipes') === '4';

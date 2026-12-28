@@ -15,6 +15,7 @@
   <symbol id="i-sinuca" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10.200" r="1.700"/><circle cx="12" cy="14" r="2.100"/></symbol>
   <symbol id="i-ranking" viewBox="0 0 24 24"><path d="M4 11h4v9H4zM10 4h4v16h-4zM16 8h4v12h-4z"/></symbol>
   <symbol id="i-pessoa" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c.5-4 3.500-6 7.500-6s7 2 7.500 6"/></symbol>
+  <symbol id="i-musica" viewBox="0 0 24 24"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></symbol>
   <symbol id="i-virar" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="8" height="13" rx="1.500"/><path d="M14.500 12.500h4.500a1.500 1.500 0 0 1 1.500 1.500v5a1.500 1.500 0 0 1-1.500 1.500H8.500M15 4.500a5 5 0 0 1 4.500 4.500m0 0 1.700-1.800M19.500 9l-1.900-1.500"/></symbol>
   <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.6 2.600 1.700 1 2.500-.8 1.700 3-1.900 1.800v2l1.900 1.800-1.700 3-2.500-.8-1.700 1-.6 2.600h-3.400l-.6-2.600-1.700-1-2.500.8-1.700-3 1.900-1.800v-2L3.800 8.800l1.700-3 2.500.8 1.700-1z"/></symbol>
   <symbol id="i-s1" viewBox="0 0 24 24"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8 6.300c0-1.400 1-1.600 1-3M12 6.300c0-1.400 1-1.600 1-3M4 21.500h13"/></symbol>
@@ -100,6 +101,7 @@
         <section class="cartao"><h2>Preferências</h2>
           <fieldset class="temas"><legend>Tema</legend><label><input type="radio" name="tema-perfil" value="auto"><span>Automático</span></label><label><input type="radio" name="tema-perfil" value="claro"><span>Claro</span></label><label><input type="radio" name="tema-perfil" value="escuro"><span>Escuro</span></label></fieldset>
           <div class="opcao-som"><b>Sons</b><button class="icone bt-som" type="button"><svg><use href="#i-som"/></svg></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume dos sons"><output class="vol-n"></output></div>
+  <div class="opcao-som"><b>Música</b><button class="icone bt-musica" type="button"><svg><use href="#i-musica"/></svg></button><input class="vol-m" type="range" min="0" max="100" step="5" aria-label="Volume da música"><output class="vol-mn"></output></div>
           <fieldset id="pf-chamar" class="temas"><legend>Quem pode me chamar para jogar</legend></fieldset></section>
         <div class="acoes"><button id="pf-admin" class="forte" data-ir="admin" hidden>Painel de Admin</button><button class="claro" data-regras>Regras dos jogos</button><button id="pf-sair" class="claro">Sair da conta</button></div></div>
     </div>
@@ -198,7 +200,7 @@
       <section id="v-3" tabindex="-1"><h2><span>3.</span> O que os outros jogadores veem</h2><p>Seu nick, avatar, nível, borda, números de jogo, fichas ganhas em prêmios, posição no ranking e se você está on-line. Seu e-mail nunca aparece para eles.</p></section>
       <section id="v-4" tabindex="-1"><h2><span>4.</span> Chat</h2><p>As mensagens são apagadas depois de 90 dias. Quando alguém denuncia uma conversa, uma cópia das últimas mensagens da pessoa denunciada vai junto, para análise.</p></section>
       <section id="v-5" tabindex="-1"><h2><span>5.</span> Com quem dividimos</h2><p>Só com serviços necessários para o site funcionar, como o envio de códigos por e-mail e a entrada com o Google, ou quando a lei exigir.</p></section>
-      <section id="v-6" tabindex="-1"><h2><span>6.</span> O que fica no seu navegador</h2><p>Seu acesso, o tema, o volume e as cores das cartas. Ao entrar com o Google, usamos um cookie que dura até 10 minutos.</p></section>
+      <section id="v-6" tabindex="-1"><h2><span>6.</span> O que fica no seu navegador</h2><p>Seu acesso, o tema, os volumes, a posição da mesa e as cores das cartas. Ao entrar com o Google, usamos um cookie que dura até 10 minutos.</p></section>
       <section id="v-7" tabindex="-1"><h2><span>7.</span> Seus direitos</h2><p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir ou apagar seus dados. Nick, avatar, e-mail e senha você já troca no perfil.</p></section>
       <section id="v-8" tabindex="-1"><h2><span>8.</span> Contato</h2><p>O nome do responsável e o canal para esses pedidos serão publicados aqui antes da abertura do site ao público.</p></section>
     </div>
@@ -220,7 +222,7 @@
   <header class="topo topo-jogo">
     <a href="#inicio" class="logo" aria-label="Cai Dentro: página inicial"><img src="/img/logo.png" width="380" height="80" alt="Cai Dentro"></a>
     <h1 id="modo"></h1>
-    <div class="conta"><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume dos sons"><button class="icone bt-som" type="button"><svg><use href="#i-som"/></svg></button><button id="virar" class="icone" type="button"><svg><use href="#i-virar"/></svg></button><button id="ajustes" class="icone" aria-label="Ajustes e regras"><svg><use href="#i-ajustes"/></svg></button><button id="desistir" class="icone" aria-label="Sair da partida"><svg><use href="#i-sair"/></svg></button></div>
+    <div class="conta"><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume dos sons"><button class="icone bt-som" type="button"><svg><use href="#i-som"/></svg></button><button class="icone bt-musica" type="button"><svg><use href="#i-musica"/></svg></button><button id="virar" class="icone" type="button"><svg><use href="#i-virar"/></svg></button><button id="ajustes" class="icone" aria-label="Ajustes e regras"><svg><use href="#i-ajustes"/></svg></button><button id="desistir" class="icone" aria-label="Sair da partida"><svg><use href="#i-sair"/></svg></button></div>
   </header>
   <div class="placar">
     <div class="lado" id="lado-eu"><span class="avatar" id="av-eu"></span><div><b>Você</b><div class="chips" id="chips-eu"></div></div></div>
@@ -309,6 +311,7 @@
   <h2>Ajustes</h2>
   <fieldset class="temas" id="temas"><legend>Tema</legend><label><input type="radio" name="tema" value="auto"><span>Automático</span></label><label><input type="radio" name="tema" value="claro"><span>Claro</span></label><label><input type="radio" name="tema" value="escuro"><span>Escuro</span></label></fieldset>
   <div class="opcao-som"><b>Sons</b><button class="icone bt-som" type="button"><svg><use href="#i-som"/></svg></button><input class="vol" type="range" min="0" max="100" step="5" aria-label="Volume dos sons"><output class="vol-n"></output></div>
+  <div class="opcao-som"><b>Música</b><button class="icone bt-musica" type="button"><svg><use href="#i-musica"/></svg></button><input class="vol-m" type="range" min="0" max="100" step="5" aria-label="Volume da música"><output class="vol-mn"></output></div>
   <fieldset class="temas"><legend>Mesa de sinuca no celular</legend><label><input type="radio" name="mesa-celular" value="em-pe"><span>Em pé</span></label><label><input type="radio" name="mesa-celular" value="deitada"><span>Deitada</span></label></fieldset>
   <label class="opcao"><input type="checkbox" id="quatro-cores"> Um naipe de cada cor (ouros azul, paus verde)</label>
   <h2 id="regras-truco">Regras do truco</h2>
