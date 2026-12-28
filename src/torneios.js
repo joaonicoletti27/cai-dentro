@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { Erro } from './conta.js';
-import { DIA_MS, custo, diaDe, taxa } from './config.js';
+import { DIA_MS, custo, diaDe } from './config.js';
 import { MODOS } from './truco.js';
 import { SINUCAS } from './sinuca.js';
 import { limparFoto } from './foto.js';
@@ -255,7 +255,8 @@ export class Torneios {
     this.banco.transacao(() => {
       this.banco.mover(de, campeao, vice ? p1 : t.entrada ? p1 + p2 : p1, 'premio-torneio', t.id);
       if (vice && p2) this.banco.mover(de, vice, p2, 'premio-torneio', t.id);
-      if (t.entrada) this.banco.mover('reserva', 'casa', taxa(t.entrada) * gente.length, 'taxa', t.id);
+      // A taxa é o que cada um pagou além da entrada, mesmo que ela tenha mudado depois da inscrição.
+      if (t.entrada) this.banco.mover('reserva', 'casa', gente.reduce((s, g) => s + g.pago - t.entrada, 0), 'taxa', t.id);
       this.db.prepare("UPDATE torneios SET situacao = 'encerrado', campeao = ?, vice = ?, fim = ? WHERE id = ?").run(campeao, vice, this.agora(), t.id);
     });
     for (const conta of [campeao, vice]) if (conta) this.ao.saldo(conta);

@@ -14,7 +14,8 @@ const novoArquivo = () => join(mkdtempSync(join(tmpdir(), 'caidentro-')), 't.db'
 
 test('taxa é somada à entrada: mesa de 0,25 custa 0,28', () => {
   assert.equal(custo(25), 28);
-  assert.deepEqual(SALAS.map(custo), [28, 110, 220, 550, 1100, 2750, 5500, 11000, 22000, 55000, 110000, 220000]);
+  assert.deepEqual(SALAS.map(custo), [28, 107, 214, 535, 1070, 2675, 5350, 10700, 21200, 52500, 105000, 210000]);
+  assert.deepEqual(SALAS.map(taxa), [3, 7, 14, 35, 70, 175, 350, 700, 1200, 2500, 5000, 10000]);
   assert.equal(premio(25), 50);
 });
 test('baralho tem 40 cartas únicas', () => assert.equal(new Set(embaralhar().map((x) => x.v + x.n)).size, 40));

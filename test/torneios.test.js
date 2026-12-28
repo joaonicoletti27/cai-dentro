@@ -28,7 +28,7 @@ test('treze torneios por dia, nomes únicos, truco e sinuca, grátis e pagos', (
 
 test('inscrição cobra a taxa por cima, devolve inteira ao sair e respeita vagas e prazo', () => {
   const { r, b, t, gente, soma, achar } = preparar(9), { id } = achar('buteco'), [a] = gente;
-  t.inscrever(a, { id }); assert.equal(b.saldo(a), SALDO_INICIAL - 550);
+  t.inscrever(a, { id }); assert.equal(b.saldo(a), SALDO_INICIAL - 535);
   assert.throws(() => t.inscrever(a, { id }), /já está inscrito/);
   t.desinscrever(a, { id }); assert.equal(b.saldo(a), SALDO_INICIAL); assert.throws(() => t.desinscrever(a, { id }), /não está inscrito/);
   for (const c of gente.slice(0, 8)) t.inscrever(c, { id });
@@ -55,9 +55,9 @@ for (const n of [4, 5, 7, 8]) test(`mata-mata completo com ${n} pessoas: folgas,
   assert.equal(folgas, (n > 4 ? 8 : 4) - n); assert.equal(v.rodadas.at(-1).nome, 'Final');
   jogarTudo(id);
   const f = t.ver(id, null); assert.equal(f.situacao, 'encerrado'); assert.ok(f.campeao && f.vice);
-  const [p1, p2] = premios({ entrada: 500 }, n), saldos = gente.map((c) => b.saldo(c) - SALDO_INICIAL + 550).sort((x, y) => y - x);
+  const [p1, p2] = premios({ entrada: 500 }, n), saldos = gente.map((c) => b.saldo(c) - SALDO_INICIAL + 535).sort((x, y) => y - x);
   assert.deepEqual(saldos, [p1, p2, ...Array(n - 2).fill(0)]);
-  assert.equal(b.saldo('casa'), 50 * n); assert.equal(b.saldo('reserva'), 0); assert.equal(soma(), 0);
+  assert.equal(b.saldo('casa'), 35 * n); assert.equal(b.saldo('reserva'), 0); assert.equal(soma(), 0);
   assert.equal(b.db.prepare('SELECT COUNT(*) n FROM pontos').get().n, 0); b.fechar();
 });
 
@@ -70,10 +70,10 @@ test('quem não aparece perde; se ninguém aparece, tudo volta', () => {
   r.t += 1; t.tique();
   const s = t.ver(id, null).rodadas; assert.deepEqual(s[0].jogos.map((j) => j.motivo).sort(), ['ausente', 'ausentes']);
   // O outro lado sumiu inteiro: quem apareceu é campeão e leva o bolo todo.
-  assert.equal(v.torneio, id); assert.equal(t.t(id).situacao, 'encerrado'); assert.equal(t.t(id).campeao, gente[0]); assert.equal(b.saldo(gente[0]), SALDO_INICIAL - 550 + 2000);
+  assert.equal(v.torneio, id); assert.equal(t.t(id).situacao, 'encerrado'); assert.equal(t.t(id).campeao, gente[0]); assert.equal(b.saldo(gente[0]), SALDO_INICIAL - 535 + 2000);
   const cafe = achar('cacapa'); for (const c of gente) t.inscrever(c, { id: cafe.id });
   const antes = gente.map((c) => b.saldo(c)); r.t = cafe.inicio; t.tique(); r.t += 90000; t.tique();
-  assert.equal(t.t(cafe.id).situacao, 'cancelado'); assert.deepEqual(gente.map((c) => b.saldo(c)), antes.map((x) => x + 1100)); assert.equal(b.saldo('reserva'), 0); assert.equal(soma(), 0);
+  assert.equal(t.t(cafe.id).situacao, 'cancelado'); assert.deepEqual(gente.map((c) => b.saldo(c)), antes.map((x) => x + 1070)); assert.equal(b.saldo('reserva'), 0); assert.equal(soma(), 0);
   jogarTudo(cafe.id); b.fechar();
 });
 
@@ -118,4 +118,12 @@ test('pelo site: quatro jogadores, chamada, partidas e campeão', async () => {
     assert.equal(x.estado.eu.saldo, SALDO_INICIAL + 5000); assert.equal(torneios.t(id).campeao, x.id);
     const v = await (await fetch(base + 'torneio?id=' + id)).json(); assert.equal(v.campeao.nome, x.nome); assert.ok(!JSON.stringify(v).includes(x.id));
   } finally { await new Promise((ok) => { servidor.close(ok); servidor.closeAllConnections(); }); }
+});
+
+test('quem se inscreveu antes de a taxa mudar não desequilibra as contas', () => {
+  const { r, b, t, gente, soma, achar, jogarTudo } = preparar(4), { id, inicio } = achar('buteco');
+  for (const c of gente) t.inscrever(c, { id });
+  b.mover(gente[0], 'reserva', 15, 'inscricao', id); b.db.prepare('UPDATE inscricoes SET pago = 550 WHERE torneio = ? AND conta = ?').run(id, gente[0]);
+  r.t = inicio; t.tique(); jogarTudo(id);
+  assert.equal(b.saldo('casa'), 35 * 4 + 15); assert.equal(b.saldo('reserva'), 0); assert.equal(soma(), 0); b.fechar();
 });

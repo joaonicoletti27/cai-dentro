@@ -95,7 +95,7 @@ test('suspender tira do site na hora, dá a vitória ao adversário e devolve in
     assert.equal((await a.post('admin/suspender', { id: a.id, dias: 1, motivo: MOTIVO })).status, 400); assert.equal((await a.post('admin/suspender', { id: b.id, dias: 2, motivo: MOTIVO })).status, 400);
     assert.equal((await a.post('admin/suspender', { id: b.id, dias: 3, motivo: 'Xingou no chat' })).status, 200);
     await ate(() => b.caiu && c.estado.jogo.fase === 'fim'); assert.equal(c.estado.jogo.vencedor, 'eu');
-    assert.equal(s.banco.saldo(b.id), SALDO_INICIAL - 1100); assert.equal(s.banco.saldo('reserva'), 0); assert.equal(s.soma(), 0);
+    assert.equal(s.banco.saldo(b.id), SALDO_INICIAL - 1070); assert.equal(s.banco.saldo('reserva'), 0); assert.equal(s.soma(), 0);
     const x = await b.get('perfil'); assert.equal(x.status, 451); assert.match(x.erro, /suspensa até .* Motivo: Xingou no chat\./); assert.equal((await b.post('treino', { modo: 'bola8' })).status, 451);
     assert.equal((await a.get('admin/jogadores?q=!suspensos')).lista.length, 1);
     s.r.t += 3 * DIA_MS + 1; assert.equal((await b.get('perfil')).status, 200);
@@ -112,7 +112,7 @@ test('torneios: criar, editar, programar todo dia e cancelar no meio de uma part
     const br = (ms) => { const t = new Date(ms - 3 * 3600000).toISOString(); return { dia: t.slice(0, 10), hora: t.slice(11, 16) }; }, em = br(s.r.t + 3600000), novo = { nome: 'Taça do Bairro', modo: 'bola8', vagas: 4, entrada: 1000, p1: 0, p2: 0, ...em };
     for (const d of [{ nome: 'x' }, { modo: 'xadrez' }, { modo: '__proto__' }, { vagas: 5 }, { entrada: -1 }, { entrada: 1 }, { hora: '25:00' }, br(s.r.t), br(s.r.t + 40 * DIA_MS), { entrada: 0, p1: 100, p2: 200 }]) assert.equal((await a.post('admin/torneio-criar', { ...novo, ...d })).status, 400, JSON.stringify(d));
     assert.equal((await a.post('admin/torneio-criar', novo)).status, 200);
-    const achar = async (nome) => (await s.falar(null, 'GET', 'torneios')).lista.find((t) => t.nome === nome && t.situacao !== 'cancelado'), t = await achar('Taça do Bairro'); assert.equal(t.custo, 1100);
+    const achar = async (nome) => (await s.falar(null, 'GET', 'torneios')).lista.find((t) => t.nome === nome && t.situacao !== 'cancelado'), t = await achar('Taça do Bairro'); assert.equal(t.custo, 1070);
     assert.equal((await a.post('admin/torneio-editar', { ...novo, id: t.id, entrada: 2000 })).status, 200);
     for (const p of gente) assert.equal((await p.post('inscrever', { id: t.id })).status, 200);
     assert.match((await a.post('admin/torneio-editar', { ...novo, id: t.id, entrada: 500 })).erro, /gente inscrita/); assert.equal((await a.post('admin/torneio-editar', { ...novo, id: t.id, entrada: 2000, vagas: 8, nome: 'Copa do Bairro' })).status, 200);

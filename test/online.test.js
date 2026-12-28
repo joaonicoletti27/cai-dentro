@@ -60,7 +60,7 @@ test('queda de conexão dá vitória ao outro; queda na fila devolve fichas', as
     await a.post('mesa', { modo: 'mineiro', entrada: 100 }); await b.post('mesa', { modo: 'mineiro', entrada: 100 });
     await ate(() => a.estado.jogo); b.ctl.abort();
     await ate(() => a.estado.jogo.fase === 'fim');
-    assert.equal(a.estado.jogo.motivo, 'queda'); assert.equal(a.estado.eu.saldo, 500090);
+    assert.equal(a.estado.jogo.motivo, 'queda'); assert.equal(a.estado.eu.saldo, 500093);
     a.ctl.abort();
   } finally { await s.fim(); }
 });

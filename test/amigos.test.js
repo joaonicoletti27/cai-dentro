@@ -70,10 +70,10 @@ test('convite aceito começa a partida valendo, com a taxa certa', com({}, async
   assert.equal((await c.post('convite', { id, acao: 'aceitar' })).status, 400, 'outra pessoa aceitou'); assert.equal((await a.post('convite', { id, acao: 'aceitar' })).status, 400, 'aceitou o próprio convite');
   assert.equal(s.banco.saldo(a.id), 500000, 'convite cobrou antes da hora');
   await b.post('convite', { id, acao: 'aceitar' }); await ate(() => a.estado.jogo && b.estado.jogo);
-  assert.equal(a.estado.jogo.modo, 'mineiro'); assert.equal(s.banco.saldo(a.id), 499450); assert.equal(s.banco.saldo(b.id), 499450);
+  assert.equal(a.estado.jogo.modo, 'mineiro'); assert.equal(s.banco.saldo(a.id), 499465); assert.equal(s.banco.saldo(b.id), 499465);
   assert.equal((await b.post('convite', { id, acao: 'aceitar' })).status, 400, 'aceitou duas vezes');
   assert.match((await c.post('convidar', { nick: 'Ana', modo: 'mineiro', entrada: 25 })).erro, /não pode receber/, 'estranho soube da partida');
-  await a.post('desistir'); await ate(() => b.estado.jogo.fase === 'fim'); assert.equal(s.banco.saldo(b.id), 500450);
+  await a.post('desistir'); await ate(() => b.estado.jogo.fase === 'fim'); assert.equal(s.banco.saldo(b.id), 500465);
   // Da tela final dá para aceitar outro convite direto.
   await a.post('convidar', { nick: 'Beto', modo: 'bola8', entrada: 25 }); await ate(() => b.convites.recebidos.length); await b.post('convite', { id: b.convites.recebidos[0].id, acao: 'aceitar' });
   await ate(() => a.estado.jogo.modo === 'bola8' && b.estado.jogo.modo === 'bola8'); assert.equal(s.banco.db.prepare('SELECT SUM(saldo) AS n FROM contas').get().n, 0);

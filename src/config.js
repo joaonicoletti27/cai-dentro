@@ -8,7 +8,8 @@ export const XP_DERROTA = 20; // % do XP da sala para quem perde
 export const XP_REPETIDA = [100, 70, 45, 25, 10]; // % na 1ª, 2ª, 3ª… partida contra a mesma pessoa no dia; depois disso, zero
 export const PREMIOS_RANKING = [10000, 7500, 5000]; // 1º, 2º e 3º de cada ranking, por mês
 export const FAIXAS = ['Iniciante', 'Intermediária', 'Alta', 'Lendária']; // três salas em cada
-export const TAXA_PORCENTO = 10; // somada à entrada de cada jogador (equivale a 5% do pote)
+// Taxa da casa, somada à entrada de cada jogador: 7%; a partir de 200 fichas, 6%; a partir de 500, 5%. Nunca menos que 0,03.
+export const TAXA_MINIMA = 3, taxaPorcento = (entrada) => (entrada >= 50000 ? 5 : entrada >= 20000 ? 6 : 7);
 export const SALDO_INICIAL = 500000;
 export const DIA_MS = 86400000;
 // O que foi gasto na loja fica fora da recarga grátis por alguns dias; sobra sempre um mínimo para jogar.
@@ -24,7 +25,7 @@ export const eloDe = (xp) => { const { n } = nivelDe(xp); return ELOS.filter((e)
 // Nicks que se parecem contam como iguais: "Zé", "ze" e "Z.E" são o mesmo.
 export const chaveNick = (nome) => nome.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || nome;
 
-export const taxa = (entrada) => Math.ceil((entrada * TAXA_PORCENTO) / 100);
+export const taxa = (entrada) => Math.max(TAXA_MINIMA, Math.ceil((entrada * taxaPorcento(entrada)) / 100));
 export const custo = (entrada) => entrada + taxa(entrada);
 export const premio = (entrada) => entrada * 2;
 export const xpDaPartida = (entrada, venceu, repetidas, tabela = XP_SALAS) => Math.round(((tabela[SALAS.indexOf(entrada)] ?? 0) * (venceu ? 100 : XP_DERROTA) * (XP_REPETIDA[repetidas] ?? 0)) / 10000);
