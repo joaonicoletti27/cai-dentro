@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { conferirSenha, guardarSenha, problemaNaSenha } from './senha.js';
 import { limparFoto } from './foto.js';
-import { chaveNick, nivelDe, AVATARES } from './config.js';
+import { chaveNick, eloDe, nivelDe, AVATARES } from './config.js';
 
 export class Erro extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA;
@@ -267,7 +267,7 @@ export class Contas {
 
   resumoDoJogador(c) {
     const n = this.db.prepare("SELECT COUNT(*) AS partidas, COALESCE(SUM(venceu),0) AS vitorias, COALESCE(SUM(xp),0) AS xp, COALESCE(SUM(jogo='truco'),0) AS truco, COALESCE(SUM(jogo='truco' AND venceu),0) AS vtruco FROM pontos WHERE conta = ?").get(c.id);
-    return { nome: c.nome, foto: c.foto, nivel: nivelDe(n.xp), xp: n.xp, partidas: n.partidas, vitorias: n.vitorias, truco: { partidas: n.truco, vitorias: n.vtruco }, sinuca: { partidas: n.partidas - n.truco, vitorias: n.vitorias - n.vtruco } };
+    return { nome: c.nome, foto: c.foto, nivel: nivelDe(n.xp), elo: eloDe(n.xp), xp: n.xp, ganhas: this.banco.ganhas(c.id), partidas: n.partidas, vitorias: n.vitorias, truco: { partidas: n.truco, vitorias: n.vtruco }, sinuca: { partidas: n.partidas - n.truco, vitorias: n.vitorias - n.vtruco } };
   }
   publico(nick) {
     const c = typeof nick === 'string' && this.db.prepare("SELECT * FROM contas WHERE nick = ? AND id NOT IN ('emissao','reserva','casa')").get(chaveNick(nick));

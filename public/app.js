@@ -1,12 +1,13 @@
 import { som, tocar } from './som.js';
-import { porAvatar } from './avatar.js';
+import { nomeDoElo, porAvatar } from './avatar.js';
+import { girar } from './giro.js';
 import { criarConta } from './conta.js';
 import { criarAmigos } from './amigos.js';
 import { criarLoja } from './loja.js';
 import { criarTorneios } from './torneios.js';
 import { registrar, vestir } from './visual.js';
 import { desenharTruco, pararTruco } from './truco.js';
-import { desenharSinuca, pararSinuca, textoSinuca, corDaBola } from './sinuca.js';
+import { desenharSinuca, pararSinuca, textoSinuca, corDaBola, miraDele } from './sinuca.js';
 const $ = (id) => document.getElementById(id);
 const NOME = { paulista: 'Truco Paulista', mineiro: 'Truco Mineiro', bola8: 'Sinuca — Bola 8', bola9: 'Sinuca — Bola 9', brasileira: 'Sinuca Brasileira' };
 const FAMILIA = { truco: ['paulista', 'mineiro'], sinuca: ['bola8', 'bola9', 'brasileira'] };
@@ -52,7 +53,7 @@ async function conectar() {
         if (done) break;
         const partes = (resto + value).split('\n\n');
         resto = partes.pop();
-        for (const p of partes) if (p.startsWith('event: ')) { const [, tipo, d] = /^event: (\w+)\ndata: (.*)$/.exec(p) ?? []; if (tipo === 'torneio') Copa.receber(JSON.parse(d)); else if (tipo === 'torneios') Copa.mudou(); else if (tipo === 'novidade') buscarPublico(); else if (tipo === 'vivos') { V = JSON.parse(d); pintarVivos(); } else if (tipo) M.receber(tipo, JSON.parse(d)); } else if (p.startsWith('data: ')) { E = JSON.parse(p.slice(6)); V = E.vivos ?? V; desenhar(); if (depois) { const f = depois; depois = null; f(); } }
+        for (const p of partes) if (p.startsWith('event: ')) { const [, tipo, d] = /^event: (\w+)\ndata: (.*)$/.exec(p) ?? []; if (tipo === 'torneio') Copa.receber(JSON.parse(d)); else if (tipo === 'torneios') Copa.mudou(); else if (tipo === 'mira') miraDele(JSON.parse(d)); else if (tipo === 'novidade') buscarPublico(); else if (tipo === 'vivos') { V = JSON.parse(d); pintarVivos(); } else if (tipo) M.receber(tipo, JSON.parse(d)); } else if (p.startsWith('data: ')) { E = JSON.parse(p.slice(6)); E.em = performance.now(); V = E.vivos ?? V; desenhar(); if (depois) { const f = depois; depois = null; f(); } }
       }
     } catch { /* tenta de novo abaixo */ }
     erro('Reconectando…');
@@ -75,12 +76,14 @@ function desenhar() {
   // Um convite aceito na tela final emenda uma partida na outra: começa tudo do zero.
   if (jogando && E.jogo.numero !== partida) { if (partida !== null && fimVisto) { noFim = fimVisto = false; noSaguao = true; pararSinuca(); pararTruco(); scrollTo(0, 0); } partida = E.jogo.numero; }
   M.ajustar(!!E && (!jogando || noFim));
+  virarMesa(jogando && !noFim);
   $('jogo').hidden = !jogando || noFim; $('fim').hidden = !noFim;
   for (const id of ['topo', 'lateral', 'miolo']) $(id).hidden = jogando;
   // Só avisa quem estava no site quando a partida começou, não quem recarregou a página no meio.
   if (jogando) Copa.chamar();
   if (jogando && noSaguao && $('aviso-conta').matches(':popover-open')) $('aviso-conta').hidePopover();
-  if (jogando) { if (noSaguao && !E.jogo.treino) tocar('encontrada'); noSaguao = false; return desenharJogo(E.jogo); }
+  if (jogando) { if (noSaguao && !E.jogo.treino) tocar('encontrada'); noSaguao = false; return emDuelo(E.jogo) ? null : desenharJogo(E.jogo); }
+  fecharDuelo();
   noSaguao = !!E;
   if ($('d-sair').open) $('d-sair').close();
   pararSinuca(); pararTruco();
@@ -91,7 +94,7 @@ function desenhar() {
   $('avatar').setAttribute('aria-label', E ? 'Meu perfil' : 'Ajustes e regras');
   if (E) {
     $('saldo').textContent = fichas(E.eu.saldo) + ' fichas';
-    porAvatar($('avatar'), E.eu.nome, E.eu.foto);
+    porAvatar($('avatar'), E.eu.nome, E.eu.foto, E.eu.elo);
   } else { delete $('avatar').dataset.de; $('avatar').replaceChildren(icone('pessoa')); }
   $('recarregar').hidden = !E || !!E.fila || E.eu.saldo >= E.eu.recarga; if (E) $('recarregar').title = `Completa o saldo até ${fichas(E.eu.recarga)} fichas, de graça`;
   $('espera').hidden = !E?.fila;
@@ -158,7 +161,7 @@ function desenharRanking() {
   $('tabela').hidden = !lista.length;
   $('r-linhas').replaceChildren(...lista.map((l) => {
     const td = (rotulo, texto) => { const n = el('td', { textContent: texto }); n.dataset.r = rotulo; return n; };
-    return el('tr', { className: (l.pos <= 10 ? 'dez' : '') + (l.pos <= 3 ? ' m' + l.pos : '') + (eu?.pos === l.pos ? ' sou' : '') }, el('td', { className: 't-pos' }, el('b', { textContent: l.pos + 'º' })), el('td', { className: 't-nome' }, porAvatar(el('span', { className: 'avatar' }), l.nome, l.foto), el('button', { className: 'elo-nick', textContent: l.nome + (eu?.pos === l.pos ? ' (você)' : ''), onclick: () => C.verJogador(l.nome) })),
+    return el('tr', { className: (l.pos <= 10 ? 'dez' : '') + (l.pos <= 3 ? ' m' + l.pos : '') + (eu?.pos === l.pos ? ' sou' : '') }, el('td', { className: 't-pos' }, el('b', { textContent: l.pos + 'º' })), el('td', { className: 't-nome' }, porAvatar(el('span', { className: 'avatar' }), l.nome, l.foto, l.elo), el('button', { className: 'elo-nick', textContent: l.nome + (eu?.pos === l.pos ? ' (você)' : ''), onclick: () => C.verJogador(l.nome) })),
       td(l.partidas === 1 ? 'partida' : 'partidas', l.partidas), td(l.vitorias === 1 ? 'vitória' : 'vitórias', l.vitorias), td('aprov.', aproveitamento(l)), el('td', { className: 't-xp', textContent: l.xp.toLocaleString('pt-BR') }, el('small', { textContent: ' XP' })));
   }));
   $('minha-pos').replaceChildren(...(eu
@@ -228,29 +231,70 @@ function desenharJogo(j) {
   $('truco').hidden = sinuca; $('sinuca').hidden = !sinuca;
   $('modo').textContent = NOME[j.modo];
   $('desistir').disabled = j.fase === 'fim';
-  fimPrazo = j.resta == null ? 0 : performance.now() + j.resta; total = j.total;
+  fimPrazo = j.resta == null ? 0 : E.em + j.resta; total = j.total;
   if (sinuca) jogoSinuca(j);
-  else desenharTruco(j, { nome: E.eu.nome, foto: E.eu.foto, pote: j.torneio ? j.torneio.fase : j.treino ? `Treino, até ${j.meta}` : `Pote ${fichas(j.premio)}`, pedir: (d) => pedir('jogada', d) });
+  else desenharTruco(j, { nome: E.eu.nome, foto: E.eu.foto, elo: E.eu.elo, pote: j.torneio ? j.torneio.fase : j.treino ? `Treino, até ${j.meta}` : `Pote ${fichas(j.premio)}`, pedir: (d) => pedir('jogada', d) });
   if (j.fase === 'fim' && !fimVisto) {
     fimVisto = true;
     if ($('d-sair').open) $('d-sair').close();
     if ($('regras').open) $('regras').close();
+    if ($('d-conta').open) $('d-conta').close();
     // No truco, deixa ver a última carta e os últimos tentos antes do resultado.
     setTimeout(() => { if (!direto && E?.jogo?.fase === 'fim' && E.jogo.numero === j.numero) mostrarFim(E.jogo, sinuca); }, !sinuca && j.motivo === 'pontos' ? 1700 : 0);
   }
 }
 function jogoSinuca(j) {
   $('adversario').textContent = j.adversario;
-  porAvatar($('av-eu'), E.eu.nome, E.eu.foto); porAvatar($('av-ele'), j.adversario, j.fotoDele);
+  porAvatar($('av-eu'), E.eu.nome, E.eu.foto, E.eu.elo); porAvatar($('av-ele'), j.adversario, j.fotoDele, j.nivelDele?.elo);
   const parada = !['jogar', 'responder', 'decidir'].includes(j.fase);
   $('lado-eu').classList.toggle('vez', j.minhaVez); $('lado-ele').classList.toggle('vez', !j.minhaVez && !parada);
   $('turno').textContent = j.minhaVez ? 'Sua vez' : j.fase === 'tacada' ? 'Bolas rolando' : parada ? 'Aguarde' : 'Vez do outro';
   $('turno').classList.toggle('minha', j.minhaVez);
   $('aviso').textContent = j.caiu && j.fase !== 'fim' ? `${j.adversario} caiu. Tem 60 segundos para voltar.` : textoSinuca(j, j.adversario);
   const pontos = placarSinuca(j);
-  desenharSinuca(j, (d) => pedir('jogada', d), [E.eu.nome, j.adversario], { mesa: E.eu.usa.mesa, taco: E.eu.usa.taco, tacoDele: j.usaDele?.taco });
+  desenharSinuca(j, (d) => pedir('jogada', d), [E.eu.nome, j.adversario], { mesa: E.eu.usa.mesa, taco: E.eu.usa.taco, tacoDele: j.usaDele?.taco }, mostrarMira);
   $('meus').textContent = pontos[0]; $('deles').textContent = pontos[1];
 }
+// Só o adversário recebe, e só para desenhar. Se um ponto se perder, o próximo corrige.
+async function mostrarMira(d) { try { await fetch('/api/mira', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(d) }); } catch { /* o próximo ponto corrige */ } }
+
+// ---------- a tela do duelo, antes de toda partida ----------
+let dueloDe = null, relogioDuelo = 0;
+// Diz se ela está na frente. O servidor manda quanto falta, para os dois verem juntos e o tempo de jogada só correr depois.
+function emDuelo(j) {
+  const falta = j.fase === 'fim' ? 0 : E.em + (j.duelo ?? 0) - performance.now() - 350;
+  if (falta <= 0) { if (dueloDe !== null) sairDoDuelo(); return false; }
+  if (dueloDe === j.numero) return true;
+  dueloDe = j.numero;
+  const d = $('duelo'), sala = j.treino || j.torneio ? null : salaDe(j.entrada), patente = (v) => (v ? `${nomeDoElo(v.elo)} · nível ${v.nivel}` : 'Parceiro de treino');
+  $('du-modo').textContent = NOME[j.modo]; $('du-sala').textContent = j.torneio ? `${j.torneio.nome} · ${j.torneio.fase}` : sala ? `Sala ${sala.nome}` : 'Treino';
+  porAvatar($('du-av-eu'), E.eu.nome, E.eu.foto, E.eu.elo); porAvatar($('du-av-ele'), j.adversario, j.fotoDele, j.nivelDele?.elo);
+  $('du-eu').textContent = E.eu.nome; $('du-ele').textContent = j.adversario; $('du-nivel-eu').textContent = patente(E.eu); $('du-nivel-ele').textContent = patente(j.nivelDele);
+  const premio = j.torneio ? j.torneio.campeao : j.premio;
+  $('du-rotulo').textContent = j.torneio ? 'O campeão leva' : premio ? 'Quem vencer leva' : 'Valendo';
+  $('du-premio').replaceChildren(...(premio ? [fichas(premio), el('small', { textContent: ' fichas' })] : ['Só a moral']));
+  $('du-tempo').style.animationDuration = falta + 'ms';
+  d.classList.remove('sai'); d.hidden = false;
+  clearTimeout(relogioDuelo); relogioDuelo = setTimeout(desenhar, falta + 10);
+  return true;
+}
+function sairDoDuelo() { dueloDe = null; clearTimeout(relogioDuelo); $('duelo').classList.add('sai'); relogioDuelo = setTimeout(() => { $('duelo').hidden = true; }, 350); }
+function fecharDuelo() { if (dueloDe !== null) sairDoDuelo(); }
+
+// ---------- sinuca no celular: mesa em pé ou deitada ----------
+let mesaDeitada = localStorage.getItem('caidentro:mesa') === 'deitada';
+const celularEmPe = () => innerWidth <= 760 && innerHeight > innerWidth;
+function virarMesa(jogando) { girar(jogando && E.jogo.jogo === 'sinuca' && mesaDeitada && celularEmPe()); $('virar').setAttribute('aria-label', mesaDeitada ? 'Pôr a mesa em pé' : 'Pôr a mesa deitada'); }
+function escolherMesa(deitada) {
+  mesaDeitada = deitada; localStorage.setItem('caidentro:mesa', deitada ? 'deitada' : 'em-pe'); marcarMesa();
+  const em = E?.jogo?.jogo === 'sinuca' && !$('jogo').hidden; virarMesa(em);
+  if (em) aviso(deitada ? 'Mesa deitada: vire o celular de lado.' : celularEmPe() ? 'Mesa em pé.' : 'Vire o celular em pé para a mesa ficar em pé.');
+}
+const marcarMesa = () => document.querySelectorAll('[name=mesa-celular]').forEach((i) => (i.checked = (i.value === 'deitada') === mesaDeitada));
+document.querySelectorAll('[name=mesa-celular]').forEach((i) => (i.onchange = () => escolherMesa(i.value === 'deitada'))); marcarMesa();
+$('virar').onclick = () => escolherMesa(!mesaDeitada);
+addEventListener('resize', () => { if (E?.jogo) virarMesa(!noFim); });
+for (const id of ['av-ele', 'qa-ele']) $(id).onclick = () => { if (E?.jogo) (E.jogo.treino ? C.verRobo() : C.verJogador(E.jogo.adversario)); };
 function mostrarFim(j, sinuca) {
   const g = j.vencedor === 'eu', r = j.resultado, custo = j.custo;
   const porque = { desistiu: g ? `${j.adversario} desistiu.` : 'Você desistiu.', queda: g ? `${j.adversario} não voltou a tempo.` : 'A conexão caiu.', tempo: g ? `${j.adversario} estourou o tempo três vezes.` : 'Você estourou o tempo três vezes.', matou8: g ? 'Você matou a 8.' : `${j.adversario} matou a 8.`, perdeu8: g ? `${j.adversario} matou a 8 na hora errada.` : 'Você matou a 8 na hora errada.', matou9: g ? 'Você matou a 9.' : `${j.adversario} matou a 9.` }[j.motivo] ?? (g ? 'Partida fechada no placar.' : `${j.adversario} fechou o placar primeiro.`);
@@ -259,7 +303,7 @@ function mostrarFim(j, sinuca) {
   $('fim-modo').textContent = NOME[j.modo] + (copa ? ` · ${copa.nome}, ${copa.fase}` : sala ? ` · ${sala.nome}` : ' · Treino');
   $('fim-titulo').textContent = copa?.lugar === 1 ? 'Você é o campeão!' : g ? 'Você venceu!' : 'Não foi dessa vez';
   $('fim-texto').textContent = porque;
-  porAvatar($('fim-av-eu'), E.eu.nome, E.eu.foto); porAvatar($('fim-av-ele'), j.adversario, j.fotoDele); $('fim-ele').textContent = j.adversario;
+  porAvatar($('fim-av-eu'), E.eu.nome, E.eu.foto, E.eu.elo); porAvatar($('fim-av-ele'), j.adversario, j.fotoDele, j.nivelDele?.elo); $('fim-ele').textContent = j.adversario;
   M.noFim(j.treino ? null : j.adversario);
   $('fim-jogador').disabled = j.treino; $('fim-jogador').title = j.treino ? '' : 'Ver perfil'; $('fim-jogador').onclick = () => C.verJogador(j.adversario);
   $('fim-placar').textContent = !sinuca || j.modo === 'brasileira' ? `${j.pontos[0]} × ${j.pontos[1]}` : g ? 'Venceu' : 'Perdeu';

@@ -44,7 +44,7 @@ export function criarTorneios({ el, icone, fichas, modos, mandar, ler, aviso, co
     n.disabled = cheio || pobre; return n;
   }
   const vagas = (t) => { const i = el('i'); i.style.width = Math.min(100, (t.inscritos / t.vagas) * 100) + '%'; return el('div', { className: 't-vagas' }, el('span', { textContent: `${t.inscritos} de ${t.vagas} vagas` }), el('div', { className: 'barra' }, i)); };
-  const pessoa = (p, extra) => porAvatar(el('span', { className: 'avatar' }), p.nome, p.foto);
+  const pessoa = (p, extra) => porAvatar(el('span', { className: 'avatar' }), p.nome, p.foto, p.elo);
 
   const SITUACAO = { aberto: 'Aberto', andamento: 'Acontecendo', encerrado: 'Encerrado', cancelado: 'Cancelado' };
   const selos = (t) => el('p', { className: 't-selos' }, ...(['aberto', 'andamento'].includes(t.situacao) && (t.vivo || t.inscrito) ? [el('em', { className: 'meu', textContent: t.vivo ? 'Você está jogando' : 'Você está dentro' })] : []), el('em', { className: t.situacao, textContent: SITUACAO[t.situacao] }));
@@ -122,7 +122,7 @@ export function criarTorneios({ el, icone, fichas, modos, mandar, ler, aviso, co
     const d = $('d-chamada'), c = chamada;
     document.title = c && !c.estou ? 'Sua vez no torneio!' : titulo;
     if (!c || jogando() || dispensada === chaveDe(c)) { if (d.open) d.close(); return; }
-    porAvatar($('ch-av'), c.adversario, c.foto);
+    porAvatar($('ch-av'), c.adversario, c.foto, c.elo);
     $('ch-titulo').textContent = c.estou ? 'Você está na mesa' : 'É a sua vez!'; $('ch-jogo').textContent = `${c.nome} · ${c.fase}`;
     $('ch-nota').textContent = c.estou ? `Esperando ${c.adversario} entrar. Se não entrar a tempo, você avança.` : `${modos[c.modo]} contra ${c.adversario}. Quem não entrar a tempo perde.`;
     $('ch-entrar').hidden = $('ch-nao').hidden = c.estou;

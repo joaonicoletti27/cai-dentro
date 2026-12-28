@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 // A aba de amigos: lista, conversa e convites para jogar.
 export function criarAmigos({ el, icone, fichas, mandar, ler, aviso, eu, mesas, modos, verJogador, denunciar, livre }) {
   let A = null, V = { recebidos: [], enviado: null }, aberto = null, conversa = null, achados = null, prazo = { meu: 0, dele: 0 }, visto = 0, buscando = 0;
-  const painel = $('amigos'), avatar = (c, extra = '') => porAvatar(el('span', { className: 'avatar ' + extra }), c.nome, c.foto);
+  const painel = $('amigos'), avatar = (c, extra = '') => porAvatar(el('span', { className: 'avatar ' + extra }), c.nome, c.foto, c.elo);
   const bt = (t, f, classe = 'claro', dica) => { const b = el('button', { type: 'button', className: classe, textContent: t, onclick: async () => { b.disabled = true; try { await f(); } catch (e) { aviso(e.message); } finally { b.disabled = false; } } }); if (dica) b.setAttribute('aria-label', dica); return b; };
   const amizade = (nick, acao) => mandar('amizade', { nick, acao });
   const onde = (a) => (a.situacao === 'partida' ? 'Jogando ' + modos[a.modo] : a.situacao === 'online' ? 'On-line' : 'Off-line');
@@ -121,7 +121,7 @@ export function criarAmigos({ el, icone, fichas, mandar, ler, aviso, eu, mesas, 
     if (meu) { prazo.meu = performance.now() + meu.resta; $('cm-texto').textContent = `Esperando ${meu.nome} responder`; $('cm-jogo').textContent = `${modos[meu.modo]} · ${sala(meu.entrada).nome}`; $('cm-cancelar').onclick = () => mandar('convite', { id: meu.id, acao: 'cancelar' }).catch((e) => aviso(e.message)); }
     if (!r) { if (d.open) d.close(); return relogio(); }
     const s = sala(r.entrada), falta = eu().saldo < s.custo; prazo.dele = performance.now() + r.resta;
-    porAvatar($('cv-av'), r.nome, r.foto); $('ct-titulo').textContent = `${r.nome} chamou você`; $('ct-jogo').textContent = `${modos[r.modo]} · ${s.nome}`;
+    porAvatar($('cv-av'), r.nome, r.foto, r.elo); $('ct-titulo').textContent = `${r.nome} chamou você`; $('ct-jogo').textContent = `${modos[r.modo]} · ${s.nome}`;
     $('ct-nota').textContent = falta ? `Você precisa de ${fichas(s.custo)} fichas para esta sala.` : `Você paga ${fichas(s.custo)}. Quem vencer leva ${fichas(s.premio)}.`;
     $('ct-mais').textContent = v.recebidos.length > 1 ? `Mais ${v.recebidos.length - 1} esperando` : '';
     const responder = (acao) => mandar('convite', { id: r.id, acao }).catch((e) => aviso(e.message));

@@ -12,15 +12,17 @@ import { FOTO_BYTES } from './foto.js';
 import { Partida, MODOS } from './truco.js';
 import { jogadaDoRobo } from './robo.js';
 import { PartidaSinuca, SINUCAS } from './sinuca.js';
+import { podeFicar } from '../public/fisica.js';
 import { tacadaDoRobo } from './robo-sinuca.js';
-import { FAIXAS, NOMES_SALAS, SALAS, TEMPOS, chaveNick, custo, fimDoMes, mesDe, premio, taxa, AVATARES } from './config.js';
+import { FAIXAS, NOMES_SALAS, SALAS, TEMPOS, chaveNick, custo, fimDoMes, mesDe, nivelDe, premio, taxa, AVATARES } from './config.js';
 
 const ARQUIVOS = {
-  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/tema.js': ['tema.js', 'text/javascript'], '/avatar.js': ['avatar.js', 'text/javascript'], '/conta.js': ['conta.js', 'text/javascript'], '/amigos.js': ['amigos.js', 'text/javascript'], '/admin.js': ['admin.js', 'text/javascript'], '/torneios.js': ['torneios.js', 'text/javascript'], '/loja.js': ['loja.js', 'text/javascript'], '/visual.js': ['visual.js', 'text/javascript'], '/som.js': ['som.js', 'text/javascript'], '/sintese.js': ['sintese.js', 'text/javascript'], '/sinuca.js': ['sinuca.js', 'text/javascript'], '/truco.js': ['truco.js', 'text/javascript'], '/esfera.js': ['esfera.js', 'text/javascript'], '/queda.js': ['queda.js', 'text/javascript'],
+  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/tema.js': ['tema.js', 'text/javascript'], '/giro.js': ['giro.js', 'text/javascript'], '/avatar.js': ['avatar.js', 'text/javascript'], '/conta.js': ['conta.js', 'text/javascript'], '/amigos.js': ['amigos.js', 'text/javascript'], '/admin.js': ['admin.js', 'text/javascript'], '/torneios.js': ['torneios.js', 'text/javascript'], '/loja.js': ['loja.js', 'text/javascript'], '/visual.js': ['visual.js', 'text/javascript'], '/som.js': ['som.js', 'text/javascript'], '/sintese.js': ['sintese.js', 'text/javascript'], '/sinuca.js': ['sinuca.js', 'text/javascript'], '/truco.js': ['truco.js', 'text/javascript'], '/esfera.js': ['esfera.js', 'text/javascript'], '/queda.js': ['queda.js', 'text/javascript'],
   '/img/verso.jpg': ['img/verso-raiz.webp', 'image/webp'], // endereço antigo: janelas abertas antes da troca ainda pedem
   '/fisica.js': ['fisica.js', 'text/javascript'], '/estilo.css': ['estilo.css', 'text/css'],
   ...Object.fromEntries(['capa.jpg', 'capa-celular.jpg', 'podio-truco.webp', 'podio-truco-celular.webp', 'podio-sinuca.webp', 'podio-sinuca-celular.webp', 'coroa.webp', ...['classico', 'premium', 'shadow', 'bone', 'royal', 'eclipse'].map((t) => `taco-${t}.webp`), 'truco.jpg', 'sinuca.jpg', ...['raiz', 'faroeste', 'shogun', 'reliquia', 'imperial', 'draconica'].flatMap((v) => [`verso-${v}.webp`, `verso-${v}-p.webp`, `verso-${v}-m.webp`]), ...['boteco', 'sinuca', 'praia', 'campo', 'quebrada'].flatMap((f) => [`fundo-${f}.webp`, `fundo-${f}-p.webp`]), ...['classica', 'boteco', 'rua', 'atlantida', 'imperial', 'eclipse'].map((m) => `mesa-${m}.webp`), 'feltro.jpg', 'logo.png', 'logo-mesa.png', ...['paulista', 'mineiro', 'bola8', 'bola9', 'brasileira'].flatMap((m) => [`sala-${m}.jpg`, `sala-${m}-celular.jpg`, `foto-${m}.jpg`])].map((n) => ['/img/' + n, ['img/' + n, n.endsWith('png') ? 'image/png' : n.endsWith('webp') ? 'image/webp' : 'image/jpeg']])),
   ...Object.fromEntries(CAPAS.flatMap((c) => [`torneio-${c}.jpg`, `torneio-${c}-p.jpg`]).map((n) => ['/img/' + n, ['img/' + n, 'image/jpeg']])),
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`/img/elo-${n}.svg`, [`img/elo-${n}.svg`, 'image/svg+xml']])),
   '/img/av-robo.svg': ['img/av-robo.svg', 'image/svg+xml'],
   ...Object.fromEntries(Array.from({ length: AVATARES }, (_, i) => `img/av-${i + 1}.webp`).map((n) => ['/' + n, [n, 'image/webp']])),
 };
@@ -45,7 +47,7 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
   let encerrado = false;
 
   const jogador = ({ id, nome, foto, protegida }) => {
-    if (!online.has(id)) online.set(id, { id, nome, foto, protegida: !!protegida, conexoes: new Set(), fila: null, jogo: null, queda: null, toques: [], ...loja.de(id) });
+    if (!online.has(id)) online.set(id, { id, nome, foto, protegida: !!protegida, conexoes: new Set(), fila: null, jogo: null, queda: null, toques: [], miras: [], ...loja.de(id) });
     return online.get(id);
   };
 
@@ -71,19 +73,20 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
     if (novo === vivosMandados) return;
     vivosMandados = novo; for (const id of online.keys()) evento(id, 'vivos', vivos);
   }, T.vivos ?? 1000);
+  const nivel = (id) => ({ nivel: nivelDe(banco.xpTotal(id)).n, elo: banco.elo(id) });
   function estado(p) {
     let jogo = null;
     if (p.jogo) {
       const g = p.jogo, j = g.jogadores.indexOf(p), outro = g.jogadores[1 - j];
       jogo = {
-        ...g.partida.visao(j), id: g.id, numero: g.numero, treino: g.treino, entrada: g.entrada, premio: g.entrada ? premio(g.entrada) : 0, custo: g.entrada ? custo(g.entrada) : 0, torneio: g.torneio ? { id: g.torneio.id, nome: g.torneio.nome, fase: g.torneio.fase, ...g.desfecho?.[p.id] } : null, resultado: g.ganhos?.[p.id] ?? null,
-        adversario: outro?.nome ?? 'Robô do Boteco', fotoDele: outro ? outro.foto : 'av-robo', usaDele: outro ? { taco: outro.usa.taco } : null, // só o taco é visto pelos dois; verso, mesa e fundo são de quem usa
+        ...g.partida.visao(j), id: g.id, numero: g.numero, treino: g.treino, entrada: g.entrada, premio: g.entrada ? premio(g.entrada) : 0, custo: g.entrada ? custo(g.entrada) : 0, torneio: g.torneio ? { id: g.torneio.id, nome: g.torneio.nome, fase: g.torneio.fase, campeao: g.campeao, ...g.desfecho?.[p.id] } : null, resultado: g.ganhos?.[p.id] ?? null,
+        adversario: outro?.nome ?? 'Robô do Boteco', fotoDele: outro ? outro.foto : 'av-robo', nivelDele: outro ? nivel(outro.id) : null, duelo: Math.max(0, g.abre - Date.now()), usaDele: outro ? { taco: outro.usa.taco } : null, // só o taco é visto pelos dois; verso, mesa e fundo são de quem usa
         caiu: !!outro && outro.conexoes.size === 0,
         resta: g.prazo ? Math.max(0, g.prazo - Date.now()) : null, total: g.sinuca ? T.tacada : T.jogada,
       };
     }
     return {
-      eu: { nome: p.nome, foto: p.foto, dono: p.id === admin.dono() || undefined, protegida: p.protegida, saldo: banco.saldo(p.id), recarga: banco.recarga(p.id), itens: p.itens, usa: p.usa }, salas: salasAbertas(), vivos, jogo,
+      eu: { nome: p.nome, foto: p.foto, ...nivel(p.id), dono: p.id === admin.dono() || undefined, protegida: p.protegida, saldo: banco.saldo(p.id), recarga: banco.recarga(p.id), itens: p.itens, usa: p.usa }, salas: salasAbertas(), vivos, jogo,
       fila: p.fila && { modo: p.fila.modo, entrada: p.fila.entrada, ha: Date.now() - p.fila.desde },
       mesas: listaMesas,
     };
@@ -112,7 +115,7 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
   }
   const avisarAmigos = (id) => { for (const a of amigos.ids(id)) mandarLista(a); };
 
-  const verConvite = (c, quem) => ({ id: c.id, nome: quem.nome, foto: quem.foto, modo: c.modo, entrada: c.entrada, resta: Math.max(0, c.vence - Date.now()) });
+  const verConvite = (c, quem) => ({ id: c.id, nome: quem.nome, foto: quem.foto, elo: banco.elo(quem.id), modo: c.modo, entrada: c.entrada, resta: Math.max(0, c.vence - Date.now()) });
   function mandarConvites(id, aviso) {
     const l = [...convites.values()], meu = l.find((c) => c.de.id === id);
     evento(id, 'convites', { recebidos: l.filter((c) => c.para.id === id).map((c) => verConvite(c, c.de)), enviado: meu ? verConvite(meu, meu.para) : null, aviso });
@@ -218,20 +221,42 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
       g.relogio = setTimeout(() => { m.avancar(); seguir(g); }, T.animacao ?? m.duracao);
       return;
     }
-    const vez = m.vez, limite = g.sinuca ? T.tacada : T.jogada;
+    // Enquanto a tela do duelo está aberta, o tempo da primeira jogada ainda não corre.
+    const vez = m.vez, limite = g.sinuca ? T.tacada : T.jogada, abertura = Math.max(0, g.abre - Date.now());
     if (!g.jogadores[vez]) {
       // Mão nova: o robô espera as cartas serem distribuídas na tela.
       const nova = !g.sinuca && g.mao !== m.mao;
       g.mao = m.mao;
-      g.relogio = setTimeout(() => { m.agir(vez, (g.sinuca ? tacadaDoRobo : jogadaDoRobo)(m.visao(vez))); seguir(g); }, nova ? T.robo * 2 : T.robo);
+      if (g.sinuca) return roboTaca(g, vez, abertura);
+      g.relogio = setTimeout(() => { m.agir(vez, jogadaDoRobo(m.visao(vez))); seguir(g); }, abertura + (nova ? T.robo * 2 : T.robo));
       return;
     }
-    g.prazo = Date.now() + limite;
+    g.prazo = Date.now() + abertura + limite;
     g.relogio = setTimeout(() => {
       if (g.sinuca) m.estourar(vez);
       else m.agir(vez, m.fase === 'jogar' ? { tipo: 'carta', indice: 0 } : { tipo: 'correr' });
       seguir(g);
-    }, limite);
+    }, abertura + limite);
+  }
+  // O robô também mira: procura o ângulo, ajusta, puxa o taco e só então taca.
+  function roboTaca(g, vez, abertura) {
+    const m = g.partida, t = tacadaDoRobo(m.visao(vez)), lado = Math.random() < 0.5 ? -1 : 1, livre = m.naMao ? { x: t.x, y: t.y } : null;
+    const passos = [[0.3, 0.3, 0], [0.55, -0.07, 0], [0.5, 0, 0], [0.45, 0, t.forca]];
+    const andar = (i, espera) => {
+      g.relogio = setTimeout(() => {
+        if (i === passos.length) { m.agir(vez, t); return seguir(g); }
+        const [dura, desvio, r] = passos[i];
+        mostrarMira(g, vez, { a: t.angulo + desvio * lado, r, ...livre, calma: true });
+        andar(i + 1, dura * T.robo);
+      }, espera);
+    };
+    andar(0, abertura);
+  }
+  // Só desenho: o que o adversário vê do taco de quem está mirando. Não muda nada no jogo.
+  function mostrarMira(g, vez, d) {
+    g.mira = { seq: g.partida.seq, ...d };
+    const outro = g.jogadores[1 - vez];
+    if (outro?.jogo === g) evento(outro.id, 'mira', g.mira);
   }
   function seguir(g) {
     if (g.partida.fase === 'fim' && !g.pago) {
@@ -246,7 +271,7 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
     enviarJogo(g);
   }
   function iniciar(modo, entrada, id, jogadores, torneio = null) {
-    const g = { id, torneio, numero: ++partidas, desde: Date.now(), entrada, jogadores, treino: !jogadores[1], sinuca: ehSinuca(modo), partida: ehSinuca(modo) ? new PartidaSinuca(modo) : new Partida(modo) };
+    const g = { id, torneio, numero: ++partidas, desde: Date.now(), abre: Date.now() + T.duelo, campeao: torneio ? torneios.premioDoCampeao(torneio.id) : 0, entrada, jogadores, treino: !jogadores[1], sinuca: ehSinuca(modo), partida: ehSinuca(modo) ? new PartidaSinuca(modo) : new Partida(modo) };
     for (const p of jogadores) if (p) { p.jogo = g; p.fila = null; largarConvites(p, true); avisarAmigos(p.id); }
     seguir(g);
     for (const p of jogadores) if (p && !p.conexoes.size) contarQueda(p);
@@ -311,6 +336,13 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
       if (seq !== g.partida.seq) throw new Erro('A mesa já mudou, tente de novo', 409);
       g.partida.agir(g.jogadores.indexOf(p), { tipo, indice, angulo, forca, x, y, ex, ey });
       seguir(g);
+    },
+    mira(p, { seq, a, r, x, y }) {
+      const g = p.jogo, m = g?.partida, j = g?.jogadores.indexOf(p);
+      // Mira atrasada é comum quando a rede engasga: some sem reclamar.
+      if (!g?.sinuca || seq !== m.seq || m.fase !== 'jogar' || m.vez !== j) return;
+      if (!Number.isFinite(a) || Math.abs(a) > 10 || !Number.isFinite(r) || r < 0 || r > 1) throw new Erro('Pedido inválido');
+      mostrarMira(g, j, { a, r, ...(m.naMao && Number.isFinite(x) && Number.isFinite(y) && podeFicar(m.bolas, x, y, m.naMao) && { x, y }) });
     },
     cancelar: sairDaFila,
     desistir: (p) => desistir(p, 'desistiu'),
@@ -507,6 +539,7 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
           if (!p.conexoes.size && !encerrado) { largarConvites(p); avisarAmigos(p.id); contarQueda(p); if (p.jogo) enviarJogo(p.jogo); }
         });
         if (p.jogo) enviarJogo(p.jogo); else enviar(p);
+        if (p.jogo?.mira && p.jogo.mira.seq === p.jogo.partida.seq && p.jogo.partida.vez !== p.jogo.jogadores.indexOf(p)) evento(p.id, 'mira', p.jogo.mira);
         mandarLista(p.id); mandarConvites(p.id); mandarChamada(p.id);
         if (p.conexoes.size === 1) avisarAmigos(p.id);
         return;
@@ -514,7 +547,7 @@ export function criarServidor({ arquivo, tempos = {}, correio = criarCorreio(), 
       const nome = rota.startsWith('/api/') ? rota.slice(5) : '';
       if (req.method === 'POST' && Object.hasOwn(acoes, nome)) {
         const p = jogador(sessaoDe(req));
-        limitar(p.toques, 20, 5000);
+        if (nome === 'mira') limitar(p.miras, 90, 5000); else limitar(p.toques, 20, 5000);
         const d = await corpo(req);
         acoes[nome](p, d);
         return json(200, { ok: true });

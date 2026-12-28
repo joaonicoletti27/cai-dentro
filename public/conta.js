@@ -1,4 +1,4 @@
-import { porAvatar, desenhoDe, AVATARES } from './avatar.js';
+import { porAvatar, desenhoDe, nomeDoElo, AVATARES, ELOS } from './avatar.js';
 const $ = (id) => document.getElementById(id);
 const NIVEL_CHAMAR = { todos: 'Todos', amigos: 'Só amigos', ninguem: 'Ninguém' };
 
@@ -142,7 +142,7 @@ export function criarConta({ el, fichas, token, entrou, saiu, aviso, publico, eu
   const dia = (ms) => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const num = (t, v) => el('div', {}, el('b', { textContent: v }), el('span', { textContent: t }));
   const pc = (o) => (o.partidas ? Math.round((o.vitorias / o.partidas) * 100) + '%' : '–');
-  const numeros = (d) => [num(d.partidas === 1 ? 'partida' : 'partidas', d.partidas), num(d.vitorias === 1 ? 'vitória' : 'vitórias', d.vitorias), num('aproveitamento', pc(d))];
+  const numeros = (d) => [num(d.partidas === 1 ? 'partida' : 'partidas', d.partidas), num(d.vitorias === 1 ? 'vitória' : 'vitórias', d.vitorias), num('aproveitamento', pc(d)), num('fichas ganhas', fichas(d.ganhas))];
   const porJogo = (t, o) => el('p', {}, el('b', { textContent: t }), o.partidas ? `${quanto(o.vitorias, 'vitória', 'vitórias')} em ${quanto(o.partidas, 'partida', 'partidas')}` : 'Nenhuma partida ainda');
   function linha(nome, valor, selo, ...botoes) {
     return el('div', { className: 'c-linha' }, el('div', {}, el('span', { textContent: nome }), el('b', { textContent: valor }), ...(selo ? [el('em', { className: selo[1] ? 'ok' : 'falta', textContent: selo[0] })] : [])), ...botoes.filter(Boolean).map(([t, a]) => el('button', { className: 'claro', textContent: t, onclick: acoes[a] })));
@@ -150,10 +150,12 @@ export function criarConta({ el, fichas, token, entrou, saiu, aviso, publico, eu
   function desenhar() {
     $('p-perfil').classList.toggle('lendo', !D);
     if (!D) return;
-    porAvatar($('pf-foto'), D.nome, D.foto); $('pf-nome').textContent = D.nome;
+    porAvatar($('pf-foto'), D.nome, D.foto, D.elo); $('pf-nome').textContent = D.nome;
     const { n, de, ate } = D.nivel;
-    $('pf-nivel').textContent = `Nível ${n}`; $('pf-xp').textContent = `${D.xp.toLocaleString('pt-BR')} XP · faltam ${(ate - D.xp).toLocaleString('pt-BR')} para o nível ${n + 1}`;
+    $('pf-nivel').textContent = `Nível ${n} · ${nomeDoElo(D.elo)}`; $('pf-xp').textContent = `${D.xp.toLocaleString('pt-BR')} XP · faltam ${(ate - D.xp).toLocaleString('pt-BR')} para o nível ${n + 1}`;
     $('pf-barra').style.width = ((D.xp - de) / (ate - de)) * 100 + '%';
+    $('pf-elos').replaceChildren(...ELOS.map((e, i) => el('li', { className: i + 1 === D.elo ? 'atual' : i + 1 < D.elo ? '' : 'falta' }, porAvatar(el('span', { className: 'avatar' }), D.nome, D.foto, i + 1), el('b', { textContent: e.nome }), el('span', { textContent: `nível ${e.nivel}` }))));
+    const prox = ELOS[D.elo]; $('pf-proxima').textContent = prox ? `Próxima borda: ${prox.nome}, faltam ${(25 * prox.nivel * (prox.nivel - 1) - D.xp).toLocaleString('pt-BR')} XP.` : 'Você já tem a borda mais alta do salão.';
     $('pf-numeros').replaceChildren(...numeros(D)); $('pf-jogos').replaceChildren(porJogo('Truco', D.truco), porJogo('Sinuca', D.sinuca));
     const protegida = D.email || D.google, p = publico();
     $('pf-alerta').hidden = protegida;
@@ -182,12 +184,20 @@ export function criarConta({ el, fichas, token, entrou, saiu, aviso, publico, eu
     if (!eu()) return abrir('criar');
     if (nick === eu().nome) { location.hash = 'perfil'; return; }
     let j; try { j = await ler('jogador?nick=' + encodeURIComponent(nick)); } catch (e) { return aviso(e.message); }
-    $('d-conta').replaceChildren(el('div', { className: 'j-topo' }, porAvatar(el('span', { className: 'avatar' }), j.nome, j.foto), el('div', {}, el('h2', { textContent: j.nome }), el('p', { textContent: `Nível ${j.nivel.n} · ${j.xp.toLocaleString('pt-BR')} XP` }))),
+    $('d-conta').replaceChildren(el('div', { className: 'j-topo' }, porAvatar(el('span', { className: 'avatar' }), j.nome, j.foto, j.elo), el('div', {}, el('h2', { textContent: j.nome }), el('p', { textContent: `${nomeDoElo(j.elo)} · nível ${j.nivel.n} · ${j.xp.toLocaleString('pt-BR')} XP` }))),
       el('div', { className: 'pf-numeros' }, ...numeros(j)), el('div', { className: 'pf-jogos' }, porJogo('Truco', j.truco), porJogo('Sinuca', j.sinuca)),
       el('div', { className: 'acoes j-acoes' }, ...botoesDoJogador(j, () => verJogador(j.nome))));
+    mostrarCartao();
+  }
+  function mostrarCartao() {
     const fecha = el('button', { className: 'icone j-fechar', textContent: '×', onclick: () => $('d-conta').close() }); fecha.setAttribute('aria-label', 'Fechar'); $('d-conta').append(fecha);
     if (!$('d-conta').open) $('d-conta').showModal();
   }
+  function verRobo() {
+    $('d-conta').replaceChildren(el('div', { className: 'j-topo' }, porAvatar(el('span', { className: 'avatar' }), 'Robô do Boteco', 'av-robo'), el('div', {}, el('h2', { textContent: 'Robô do Boteco' }), el('p', { textContent: 'Parceiro de treino' }))),
+      el('p', { textContent: 'Ele não tem nível nem fichas. Contra outros jogadores, aqui aparecem o nível, as vitórias e as fichas ganhas.' }));
+    mostrarCartao();
+  }
   function denunciar(j) { perguntar({ titulo: 'Denunciar ' + j.nome, nota: 'A pessoa não fica sabendo quem denunciou.', botao: 'Enviar denúncia', campos: [{ rotulo: 'O que está errado?', name: 'motivo', opcoes: [...(j.foto && !j.foto.startsWith('av-') ? [['foto', 'A foto é ofensiva ou imprópria']] : []), ...(j.escreveu ? [['mensagem', 'As mensagens dessa pessoa (as últimas vão junto)']] : []), ['nick', 'O nick é ofensivo'], ['outro', 'Outro comportamento ruim']] }], enviar: async (d) => { await mandar('denunciar', { nick: j.nome, ...d }); aviso('Denúncia enviada. Obrigado por avisar.'); } }); }
-  return { perguntar, google, abrir, atualizar, desenhar, verJogador, denunciar, mandar, ler, esquecer() { D = F = null; lendo++; } };
+  return { perguntar, google, abrir, atualizar, desenhar, verJogador, verRobo, denunciar, mandar, ler, esquecer() { D = F = null; lendo++; } };
 }

@@ -71,11 +71,11 @@ function recolher(n, quem) {
 }
 
 // ---------- placar ----------
-function placar(j, nomeEu, fotoEu) {
+function placar(j, nomeEu, fotoEu, eloEu) {
   const nomes = [nomeEu, j.adversario], [a, b] = j.pontos, parada = !['jogar', 'responder', 'decidir'].includes(j.fase);
   ['eu', 'ele'].forEach((lado, i) => {
     const p = j.pontos[i], antes = ant ? ant.pontos[i] : p, q = $('q-' + lado);
-    porAvatar($('qa-' + lado), nomes[i], i ? j.fotoDele : fotoEu);
+    porAvatar($('qa-' + lado), nomes[i], i ? j.fotoDele : fotoEu, i ? j.nivelDele?.elo : eloEu);
     q.classList.toggle('frente', p > j.pontos[1 - i]);
     q.classList.toggle('vez', !parada && j.minhaVez === (i === 0));
     if ($('qp-' + lado).textContent === String(p) && $('qt-' + lado).children.length === j.meta) return;
@@ -165,7 +165,7 @@ function liberar() {
 
 export function pararTruco() { ant = null; preso = ''; darAte = 0; notaAte = 0; fecharJanela(); for (const lado of ['eu', 'ele']) $('qp-' + lado).textContent = ''; }
 
-export function desenharTruco(j, { nome, foto, pote, pedir }) {
+export function desenharTruco(j, { nome, foto, elo, pote, pedir }) {
   enviar = pedir;
   const igual = ant && marca(ant) === marca(j), nova = !ant || ant.mao !== j.mao;
   if (ant?.fase === 'responder' && !ant.minhaVez && j.fase === 'jogar') { nota = `${j.adversario} aceitou! Vale ${pts(j.valor)}`; notaAte = performance.now() + 2500; setTimeout(() => { if (ant) $('aviso-truco').textContent = mensagem(ant); }, 2550); }
@@ -185,7 +185,7 @@ export function desenharTruco(j, { nome, foto, pote, pedir }) {
     saiu = antes.cartas.findIndex((c) => c && m && c.v === m.v && c.n === m.n);
     if (saiu < 0) saiu = Math.min(clicada, mao.length - 1);
   }
-  placar(j, nome, foto);
+  placar(j, nome, foto, elo);
   $('truco').classList.toggle('sem-vira', !j.vira);
 
   const dar = nova && j.cartas.length === 3 && j.cartasDele === 3 && !j.rodadas.length && !j.mesa[0] && !j.mesa[1];

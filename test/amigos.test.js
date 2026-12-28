@@ -27,7 +27,7 @@ const com = (op, f) => async () => {
 
 test('pedido, aceite, situação on-line, em partida e off-line', com({}, async (s) => {
   const a = await s.pessoa('Ana'), b = await s.pessoa('Beto');
-  assert.deepEqual((await a.ver('buscar?nick=be')).lista, [{ nome: 'Beto', foto: 'av-' + s.banco.db.prepare("SELECT avatar FROM contas WHERE nome = 'Beto'").get().avatar, nivel: 1, relacao: 'nada' }]);
+  assert.deepEqual((await a.ver('buscar?nick=be')).lista, [{ nome: 'Beto', foto: 'av-' + s.banco.db.prepare("SELECT avatar FROM contas WHERE nome = 'Beto'").get().avatar, nivel: 1, elo: 1, relacao: 'nada' }]);
   assert.equal((await a.ver('buscar?nick=b')).status, 400); assert.equal((await a.ver('buscar?nick=%25_')).lista?.length ?? 0, 0); assert.deepEqual((await a.ver('buscar?nick=casa')).lista, []);
   await a.amizade('beto', 'pedir'); await ate(() => b.amigos.pedidos.length === 1 && b.pedidos.length === 1);
   assert.equal(a.amigos.amigos.length, 0); assert.equal((await a.amizade('Beto', 'aceitar')).status, 400, 'aceitou o próprio pedido');

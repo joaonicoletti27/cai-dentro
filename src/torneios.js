@@ -272,8 +272,8 @@ export class Torneios {
   chamadaDe(conta) {
     const c = this.vivo(conta);
     if (c?.situacao !== 'chamando') return null;
-    const t = this.t(c.torneio), lado = c.a === conta ? 'a' : 'b', ele = this.db.prepare('SELECT nome, foto FROM contas WHERE id = ?').get(lado === 'a' ? c.b : c.a);
-    return { id: t.id, nome: t.nome, modo: t.modo, fase: nomeDaFase(this.rodadas(t.id) - 1 - c.rodada), adversario: ele.nome, foto: ele.foto, estou: !!c['aqui_' + lado], resta: Math.max(0, c.vence - this.agora()) };
+    const t = this.t(c.torneio), lado = c.a === conta ? 'a' : 'b', ele = this.db.prepare('SELECT id, nome, foto FROM contas WHERE id = ?').get(lado === 'a' ? c.b : c.a);
+    return { id: t.id, nome: t.nome, modo: t.modo, fase: nomeDaFase(this.rodadas(t.id) - 1 - c.rodada), adversario: ele.nome, foto: ele.foto, elo: this.banco.elo(ele.id), estou: !!c['aqui_' + lado], resta: Math.max(0, c.vence - this.agora()) };
   }
   entrar(conta, { id }) {
     const c = this.vivo(conta);
@@ -297,16 +297,17 @@ export class Torneios {
 
   // ---------- o que a tela mostra ----------
   resumo(t, conta) {
-    const gente = this.inscritos(t.id), semId = (id) => { const g = gente.find((x) => x.conta === id); return g ? { nome: g.nome, foto: g.foto } : null; }, [p1, p2] = premios(t, gente.length), [m1, m2] = premios(t, t.vagas);
+    const gente = this.inscritos(t.id), semId = (id) => { const g = gente.find((x) => x.conta === id); return g ? { nome: g.nome, foto: g.foto, elo: this.banco.elo(id) } : null; }, [p1, p2] = premios(t, gente.length), [m1, m2] = premios(t, t.vagas);
     return { id: t.id, nome: t.nome, capa: t.capa, modo: t.modo, vagas: t.vagas, minimo: MINIMO, entrada: t.entrada, custo: t.entrada ? custo(t.entrada) : 0, resta: t.inicio - this.agora(), inicio: t.inicio, situacao: t.situacao, motivo: t.motivo,
       inscritos: gente.length, premios: { agora: [p1, p2], cheio: [m1, m2] }, campeao: semId(t.campeao), vice: semId(t.vice), inscrito: gente.some((g) => g.conta === conta), vivo: this.vivo(conta)?.torneio === t.id };
   }
+  premioDoCampeao(id) { return premios(this.t(id), this.inscritos(id).length)[0]; }
   lista(conta) {
     const agora = this.agora();
     return this.db.prepare("SELECT * FROM torneios WHERE situacao IN ('aberto','andamento') OR fim > ? ORDER BY inicio").all(agora - DIA_MS).map((t) => this.resumo(t, conta));
   }
   ver(id, conta) {
-    const t = this.t(id), gente = new Map(this.inscritos(id).map((g) => [g.conta, { nome: g.nome, foto: g.foto }])), quem = (x) => (x ? gente.get(x) ?? null : null), cs = this.db.prepare('SELECT * FROM confrontos WHERE torneio = ? ORDER BY rodada, n').all(id), rodadas = [];
+    const t = this.t(id), gente = new Map(this.inscritos(id).map((g) => [g.conta, { nome: g.nome, foto: g.foto, elo: this.banco.elo(g.conta) }])), quem = (x) => (x ? gente.get(x) ?? null : null), cs = this.db.prepare('SELECT * FROM confrontos WHERE torneio = ? ORDER BY rodada, n').all(id), rodadas = [];
     for (const c of cs) (rodadas[c.rodada] ??= []).push({ a: quem(c.a), b: quem(c.b), situacao: c.situacao, motivo: c.motivo, placar: c.placar, venceu: !c.vencedor ? null : c.vencedor === c.a ? 'a' : 'b', meu: !!conta && (c.a === conta || c.b === conta) });
     return { ...this.resumo(t, conta), jogadores: [...gente.values()], rodadas: rodadas.map((jogos, r) => ({ nome: nomeDaFase(rodadas.length - 1 - r), jogos })) };
   }

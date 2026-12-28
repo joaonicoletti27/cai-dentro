@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "cai-dentro", "runtimeExecutable": "node", "runtimeArgs": ["src/iniciar.js"], "port": 3000 }
+    { "name": "cai-dentro", "runtimeExecutable": "node", "runtimeArgs": ["src/iniciar.js"], "port": 3000 },
+    { "name": "cai-dentro-celular", "runtimeExecutable": "node", "runtimeArgs": ["src/iniciar.js", "--celular"], "port": 3000 }
   ]
 }

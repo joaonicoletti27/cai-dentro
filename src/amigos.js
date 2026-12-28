@@ -68,11 +68,11 @@ export class Amigos {
   lista(eu, situacao) {
     const todos = this.db.prepare(`SELECT c.id, c.nome, c.foto, a.aceita, a.de, (SELECT COUNT(*) FROM mensagens m WHERE m.de = c.id AND m.para = ? AND m.lida = 0) AS novas
       FROM amizades a JOIN contas c ON c.id = CASE WHEN a.de = ? THEN a.para ELSE a.de END WHERE a.de = ? OR a.para = ?`).all(eu, eu, eu, eu);
-    const peso = { online: 0, partida: 1, offline: 2 }, so = ({ nome, foto }) => ({ nome, foto });
+    const peso = { online: 0, partida: 1, offline: 2 }, so = ({ id, nome, foto }) => ({ nome, foto, elo: this.banco.elo(id) });
     return {
       amigos: todos.filter((c) => c.aceita).map((c) => ({ ...so(c), novas: c.novas, ...situacao(c.id) })).sort((a, b) => peso[a.situacao] - peso[b.situacao] || a.nome.localeCompare(b.nome, 'pt-BR')),
       pedidos: todos.filter((c) => !c.aceita && c.de !== eu).map(so), enviados: todos.filter((c) => !c.aceita && c.de === eu).map(so),
-      bloqueados: this.db.prepare('SELECT c.nome, c.foto FROM bloqueios b JOIN contas c ON c.id = b.alvo WHERE b.quem = ? ORDER BY c.nome').all(eu),
+      bloqueados: this.db.prepare('SELECT c.id, c.nome, c.foto FROM bloqueios b JOIN contas c ON c.id = b.alvo WHERE b.quem = ? ORDER BY c.nome').all(eu).map(so),
     };
   }
   buscar(eu, q) {
@@ -81,7 +81,7 @@ export class Amigos {
     this.contas.freio('buscar:' + eu, 40, MIN);
     return this.db.prepare(`SELECT c.id, c.nome, c.foto, (SELECT COALESCE(SUM(xp),0) FROM pontos WHERE conta = c.id) AS xp FROM contas c
       WHERE substr(c.nick, 1, ?) = ? AND c.id <> ? AND c.id NOT IN ${SISTEMA} AND NOT EXISTS (SELECT 1 FROM bloqueios WHERE quem = c.id AND alvo = ?) ORDER BY length(c.nick), c.nick LIMIT 10`)
-      .all([...c].length, c, eu, eu).map((l) => ({ nome: l.nome, foto: l.foto, nivel: nivelDe(l.xp).n, relacao: this.relacao(eu, l.id) }));
+      .all([...c].length, c, eu, eu).map((l) => ({ nome: l.nome, foto: l.foto, nivel: nivelDe(l.xp).n, elo: this.banco.elo(l.id), relacao: this.relacao(eu, l.id) }));
   }
 
   mandar(eu, { nick, texto }) {

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { chaveNick, DIA_MS, LOJA_DIAS, RECARGA_MINIMA, PREMIOS_RANKING, SALAS, SALDO_INICIAL, XP_SALAS, custo, diaDe, jogoDe, mesDe, premio, taxa, xpDaPartida, AVATARES } from './config.js';
+import { chaveNick, DIA_MS, LOJA_DIAS, RECARGA_MINIMA, PREMIOS_RANKING, SALAS, SALDO_INICIAL, XP_SALAS, custo, diaDe, eloDe, jogoDe, mesDe, premio, taxa, xpDaPartida, AVATARES } from './config.js';
 
 const hash = (t) => createHash('sha256').update(t).digest('hex');
 
@@ -8,6 +8,7 @@ const hash = (t) => createHash('sha256').update(t).digest('hex');
 export class Banco {
   constructor(arquivo, agora = Date.now) {
     this.agora = agora;
+    this.xps = new Map(); // XP total de cada conta, refeito quando ela ganha mais
     this.tabelas = new Map(); // ranking pronto, refeito só quando uma partida é paga
     this.db = new DatabaseSync(arquivo);
     this.db.exec(`
@@ -43,6 +44,7 @@ export class Banco {
       CREATE TABLE IF NOT EXISTS denuncias (
         id INTEGER PRIMARY KEY, quem TEXT NOT NULL REFERENCES contas(id), conta TEXT NOT NULL REFERENCES contas(id), motivo TEXT NOT NULL, alvo TEXT NOT NULL, foto TEXT, quando INTEGER NOT NULL,
         situacao TEXT NOT NULL DEFAULT 'aberta', UNIQUE (quem, conta, motivo, alvo));
+      CREATE INDEX IF NOT EXISTS movimentos_para ON movimentos (para, tipo);
       CREATE TABLE IF NOT EXISTS compras (conta TEXT NOT NULL REFERENCES contas(id), item TEXT NOT NULL, preco INTEGER NOT NULL, quando INTEGER NOT NULL, PRIMARY KEY (conta, item));
       CREATE TABLE IF NOT EXISTS usos (conta TEXT NOT NULL REFERENCES contas(id), tipo TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (conta, tipo));
       CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
@@ -186,12 +188,18 @@ export class Banco {
     for (const [eu, ele] of [[p.j0, p.j1], [p.j1, p.j0]]) {
       const xp = xpDaPartida(p.entrada, eu === vencedor, repetidas, this.ajustes.xp);
       this.db.prepare('INSERT INTO pontos (partida, conta, adversario, jogo, mes, dia, xp, venceu, quando) VALUES (?,?,?,?,?,?,?,?,?)').run(p.id, eu, ele, jogo, dia.slice(0, 7), dia, xp, eu === vencedor ? 1 : 0, quando);
-      ganhos[eu] = { xp, repetidas };
+      ganhos[eu] = { xp, repetidas }; this.xps.delete(eu);
     }
     this.tabelas.clear();
     return ganhos;
   }
-  xpTotal(id) { return this.db.prepare('SELECT COALESCE(SUM(xp), 0) AS xp FROM pontos WHERE conta = ?').get(id).xp; }
+  xpTotal(id) {
+    if (!this.xps.has(id)) this.xps.set(id, this.db.prepare('SELECT COALESCE(SUM(xp), 0) AS xp FROM pontos WHERE conta = ?').get(id).xp);
+    return this.xps.get(id);
+  }
+  elo(id) { return eloDe(this.xpTotal(id)); }
+  // Tudo o que a pessoa já recebeu de prêmio: partidas, torneios e ranking. Não conta o que ela pagou para entrar.
+  ganhas(id) { return this.db.prepare("SELECT COALESCE(SUM(valor), 0) AS n FROM movimentos WHERE para = ? AND tipo IN ('premio','premio-torneio','premio-ranking')").get(id).n; }
 
   devolver(id) {
     this.transacao(() => {
@@ -207,7 +215,7 @@ export class Banco {
     const chave = jogo + mes;
     if (!this.tabelas.has(chave)) this.tabelas.set(chave, this.db.prepare(`SELECT c.id, c.nome, c.foto, COUNT(*) AS partidas, SUM(p.venceu) AS vitorias, SUM(p.xp) AS xp
       FROM pontos p JOIN contas c ON c.id = p.conta WHERE p.mes = ? AND p.jogo = ? GROUP BY c.id
-      ORDER BY xp DESC, vitorias DESC, MAX(CASE WHEN p.xp > 0 THEN p.quando END), c.id`).all(mes, jogo).map((l, i) => ({ ...l, pos: i + 1 })));
+      ORDER BY xp DESC, vitorias DESC, MAX(CASE WHEN p.xp > 0 THEN p.quando END), c.id`).all(mes, jogo).map((l, i) => ({ ...l, elo: this.elo(l.id), pos: i + 1 })));
     return this.tabelas.get(chave);
   }
   ranking(jogo, eu = null) {

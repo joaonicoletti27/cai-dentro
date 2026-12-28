@@ -1,3 +1,4 @@
+import { ELOS } from '../public/avatar.js';
 // Valores em centésimos de ficha (25 = 0,25). Nunca use número quebrado para saldo.
 export const SALAS = [25, 100, 200, 500, 1000, 2500, 5000, 10000, 20000, 50000, 100000, 200000];
 // Uma entrada por sala, na mesma ordem de SALAS. O XP é o do vencedor.
@@ -14,10 +15,12 @@ export const DIA_MS = 86400000;
 export const LOJA_DIAS = 7, RECARGA_MINIMA = 10000;
 // Quantos pontos fecham a partida de truco. A mão especial é a de quem está a um ponto disso.
 export const PONTOS_DA_PARTIDA = { paulista: 12, mineiro: 11 };
-export const TEMPOS = { jogada: 20000, tacada: 40000, rodada: 1500, mao: 3200, queda: 60000, filaQueda: 8000, robo: 1200 };
+export const TEMPOS = { jogada: 20000, tacada: 40000, rodada: 1500, mao: 3200, queda: 60000, filaQueda: 8000, robo: 1200, duelo: 4500 };
 
 // Nível pelo XP total: 50 XP para o nível 2, mais 100 para o 3, mais 150 para o 4…
 export function nivelDe(xp) { const n = Math.floor((1 + Math.sqrt(1 + (4 * xp) / 25)) / 2); return { n, de: 25 * n * (n - 1), ate: 25 * n * (n + 1) }; }
+// A borda do avatar, de 1 (bronze) a 7 (challenger), conforme o nível.
+export const eloDe = (xp) => { const { n } = nivelDe(xp); return ELOS.filter((e) => e.nivel <= n).length; };
 // Nicks que se parecem contam como iguais: "Zé", "ze" e "Z.E" são o mesmo.
 export const chaveNick = (nome) => nome.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || nome;
 
