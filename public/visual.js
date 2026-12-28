@@ -116,7 +116,7 @@ export function pintarMesa({ largura, altura, escala, vertical = false, modo, it
   const M = -(B + N) / 2, losango = (x, y) => { q.fillStyle = '#f4ead9'; q.beginPath(); q.moveTo(x, y - 9); q.lineTo(x + 7, y); q.lineTo(x, y + 9); q.lineTo(x - 7, y); q.fill(); };
   for (const k of [1, 2, 3, 5, 6, 7]) { losango((L * k) / 8, M); losango((L * k) / 8, A - M); }
   for (const k of [1, 2, 3]) { losango(M, (A * k) / 4); losango(L - M, (A * k) / 4); }
-  if (modo === 'bola8') { q.strokeStyle = '#fb5b00'; q.lineWidth = 7; for (const sx of [1, -1]) for (const sy of [1, -1]) { const X = (x) => (sx > 0 ? x : L - x), Y = (y) => (sy > 0 ? y : A - y); q.beginPath(); q.moveTo(X(75), Y(M - 8)); q.lineTo(X(190), Y(M - 8)); q.lineTo(X(215), Y(M + 14)); q.stroke(); q.beginPath(); q.moveTo(X(M - 8), Y(75)); q.lineTo(X(M - 8), Y(165)); q.lineTo(X(M + 14), Y(190)); q.stroke(); } }
+  if (modo === 'bola8') { q.strokeStyle = '#f76600'; q.lineWidth = 7; for (const sx of [1, -1]) for (const sy of [1, -1]) { const X = (x) => (sx > 0 ? x : L - x), Y = (y) => (sy > 0 ? y : A - y); q.beginPath(); q.moveTo(X(75), Y(M - 8)); q.lineTo(X(190), Y(M - 8)); q.lineTo(X(215), Y(M + 14)); q.stroke(); q.beginPath(); q.moveTo(X(M - 8), Y(75)); q.lineTo(X(M - 8), Y(165)); q.lineTo(X(M + 14), Y(190)); q.stroke(); } }
   for (const [x, y] of CACAPAS) {
     const meio = x === L / 2, cx = meio ? x : x ? L + 12 : -12, cy = meio ? (y ? A + 34 : -34) : y ? A + 12 : -12, r = meio ? 54 : 66;
     const c = q.createLinearGradient(cx - r, cy - r, cx + r, cy + r); c.addColorStop(0, '#6d6762'); c.addColorStop(0.5, '#2b2725'); c.addColorStop(1, '#4b4541');

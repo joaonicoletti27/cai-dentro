@@ -158,7 +158,7 @@ function desenharCalha(dt) {
   for (const f of fila) {
     const d = donoDaBola(f.id);
     if (d === null || !f.parada) continue;
-    gc.fillStyle = d ? '#f7f2e6' : '#fb5b00'; gc.beginPath(); gc.arc(CALHA - 34, f.y, 23, 0, 7); gc.fill();
+    gc.fillStyle = d ? '#f7f2e6' : '#f76600'; gc.beginPath(); gc.arc(CALHA - 34, f.y, 23, 0, 7); gc.fill();
     gc.fillStyle = d ? '#17120f' : '#fff'; gc.font = '800 28px "Segoe UI",Arial'; gc.textAlign = 'center'; gc.textBaseline = 'middle'; gc.fillText([...nomes[d]][0].toUpperCase(), CALHA - 34, f.y + 2);
   }
   return mexe;

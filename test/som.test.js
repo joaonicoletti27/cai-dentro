@@ -31,3 +31,7 @@ test('a física avisa cada batida com a força, sem mudar o resultado', () => {
   assert.ok(maior(forte) > maior(fraca) * 2); assert.ok(forte.ev.sons.some((s) => s.tipo === 'tabela' && s.v > 0));
   assert.ok(forte.ev.sons.every((s) => s.v > 0 && s.x >= 0 && s.x <= L));
 });
+test('vitória é mais longa e mais aguda que a derrota, que desce até o fim', () => {
+  const v = criarSom('vitoria', 22050), d = criarSom('derrota', 22050), parte = (b, a, z) => b.subarray(Math.round(a * 22050), Math.round(z * 22050));
+  assert.ok(centro(v, 22050) > centro(d, 22050)); assert.ok(centro(parte(d, 0, 0.3), 22050) > centro(parte(d, 2.3, 2.6), 22050));
+});

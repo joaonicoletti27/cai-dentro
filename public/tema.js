@@ -1,9 +1,11 @@
 // Roda antes de a página aparecer, para não piscar na cor errada.
 (() => {
   const chave = 'caidentro:tema', escuro = matchMedia('(prefers-color-scheme:dark)');
-  const aplicar = () => { const t = localStorage.getItem(chave); document.documentElement.dataset.tema = t === 'claro' || t === 'escuro' ? t : escuro.matches ? 'escuro' : 'claro'; };
+  // Branco é o padrão. Preto ou automático (igual ao aparelho) só para quem escolher em Ajustes.
+  const atual = () => { const t = localStorage.getItem(chave); return t === 'escuro' || t === 'auto' ? t : 'claro'; };
+  const aplicar = () => { const t = atual(); document.documentElement.dataset.tema = t === 'auto' ? (escuro.matches ? 'escuro' : 'claro') : t; };
   escuro.addEventListener('change', aplicar);
   addEventListener('storage', aplicar);
-  window.tema = { atual: () => localStorage.getItem(chave) ?? 'auto', trocar(t) { if (t === 'auto') localStorage.removeItem(chave); else localStorage.setItem(chave, t); aplicar(); } };
+  window.tema = { atual, trocar(t) { localStorage.setItem(chave, t); aplicar(); } };
   aplicar();
 })();

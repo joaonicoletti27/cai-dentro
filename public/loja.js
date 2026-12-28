@@ -89,7 +89,7 @@ export function criarLoja({ el, fichas, aviso, mandar, comConta, eu, publico }) 
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     selo.animate([{ transform: 'rotate(-24deg) scale(2.4)', opacity: 0 }, { transform: 'rotate(-6deg) scale(.94)', opacity: 1, offset: 0.7 }, { transform: 'rotate(-8deg) scale(1)' }], { duration: 420, delay: 180, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
     for (let n = 0; n < 26; n++) {
-      const p = el('i', { className: 'it-papel' }), a = Math.PI * (1 + n / 25), f = 130 + (n * 53) % 170; p.style.background = ['#fb5b00', '#f5b400', '#fff', '#22b36b', '#2b9be0'][n % 5]; arte.append(p);
+      const p = el('i', { className: 'it-papel' }), a = Math.PI * (1 + n / 25), f = 130 + (n * 53) % 170; p.style.background = ['#f76600', '#f5b400', '#fff', '#22b36b', '#2b9be0'][n % 5]; arte.append(p);
       p.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * f * 1.4}px,${Math.sin(a) * f * 0.7}px) rotate(${n * 40}deg)`, opacity: 1, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * f * 1.7}px,${Math.sin(a) * f * 0.7 + 240}px) rotate(${n * 97}deg)`, opacity: 0 }], { duration: 1500, delay: 260, fill: 'both', easing: 'cubic-bezier(.1,.8,.4,1)' }).onfinish = () => p.remove();
     }
   }

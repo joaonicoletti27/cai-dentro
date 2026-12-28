@@ -55,8 +55,24 @@ export const RECEITAS = {
   correr: [0.55, 0.7, (m) => { m.ruido(0, 0.3, 1.6, { grave: 3800, agudo: 700, arco: true }); m.metal(0.06, 392, 0.3, 0.42, { ate: 165, brilho: 0.6 }); }],
   // geral
   encontrada: [1.15, 0.75, (m) => { [[0, 659.3], [0.13, 987.8], [0.4, 659.3], [0.53, 987.8]].forEach(([t, f]) => m.sino(t, f, 0.17, 0.42)); }],
-  vitoria: [2.3, 0.9, (m) => { [[0, 392], [0.13, 523.3], [0.26, 659.3]].forEach(([t, f]) => { m.metal(t, f, 0.1, 0.42); m.toque(t, f / 2, 0.08, 0.2); }); for (const [f, v] of [[261.6, 0.26], [523.3, 0.3], [659.3, 0.26], [784, 0.3]]) m.metal(0.4, f, 0.95, v); m.toque(0.4, 130.8, 0.35, 0.5); [1046.5, 1318.5, 1568, 2093].forEach((f, i) => m.sino(0.62 + i * 0.1, f, 0.2, 0.13)); }],
-  derrota: [1.6, 0.7, (m) => { [[0, 329.6, 0.24], [0.28, 293.7, 0.24], [0.56, 220, 0.7]].forEach(([t, f, d]) => { m.metal(t, f, d, 0.4, { brilho: 0.55, ate: d > 0.5 ? f * 0.96 : f }); m.toque(t, f / 2, d * 0.5, 0.25); }); }],
+  // Vitória: batucada curta, metais subindo no contratempo e um acorde final com brilho.
+  vitoria: [3.6, 0.95, (m) => {
+    const p = 0.115, metais = (t, notas, d, v) => notas.forEach((f) => m.metal(t, f, d, v));
+    for (let i = 0; i < 16; i++) m.ruido(i * p, 0.05, i % 4 ? 0.5 : 0.95, { grave: 9000, agudo: 4000, some: 0.012 }); // chocalho
+    for (const i of [0, 3, 6, 8, 11, 13]) m.toque(i * p, 820, 0.018, 0.2, { ate: 640 }); // tamborim
+    for (const i of [4, 12, 16]) m.toque(i * p, 92, 0.13, 0.75, { ate: 58 }); // surdo
+    metais(0, [392, 523.3], 0.1, 0.3); metais(3 * p, [440, 587.3], 0.1, 0.3); metais(6 * p, [523.3, 659.3], 0.16, 0.32);
+    metais(10 * p, [587.3, 698.5], 0.08, 0.3); metais(12 * p, [659.3, 784], 0.1, 0.32); metais(14 * p, [784, 987.8], 0.1, 0.32);
+    metais(16 * p, [261.6, 523.3, 659.3, 784, 1046.5], 1.15, 0.26); m.toque(16 * p, 130.8, 0.4, 0.5);
+    [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => m.sino(17 * p + i * 0.085, f, 0.24, 0.12));
+    for (let i = 0; i < 12; i++) m.ruido(17 * p + i * 0.085 + (i % 3) * 0.012, 0.05, 0.9 - i * 0.055, { grave: 2600, agudo: 900, some: 0.014 }); // palmas
+  }],
+  // Derrota: o trombone desanimado, quatro notas descendo e a última escorregando tremida.
+  derrota: [3.1, 0.8, (m) => {
+    [[0, 293.7], [0.42, 277.2], [0.84, 261.6]].forEach(([t, f]) => { m.metal(t, f, 0.3, 0.42, { brilho: 0.75, ate: f * 0.955 }); m.metal(t, f / 2, 0.3, 0.2, { brilho: 0.6, ate: f * 0.4775 }); });
+    for (let i = 0; i < 5; i++) { const a = 246.9 * 0.962 ** i, v = 0.44 - i * 0.062; m.metal(1.28 + i * 0.27, a, 0.2, v, { brilho: 0.75, ate: a * 0.94 }); m.metal(1.28 + i * 0.27, a / 2, 0.2, v / 2, { brilho: 0.6, ate: a * 0.47 }); }
+    m.toque(2.62, 82, 0.12, 0.4, { ate: 55 });
+  }],
   mensagem: [0.24, 0.6, (m) => { m.toque(0, 1250, 0.035, 0.5, { ate: 820, sobe: 0.004 }); m.toque(0.07, 1660, 0.03, 0.35, { sobe: 0.003 }); }],
   convite: [1, 0.7, (m) => { [[0, 587.3], [0.12, 740], [0.24, 987.8]].forEach(([t, f]) => m.sino(t, f, 0.18, 0.42)); }],
 };
