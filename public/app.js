@@ -172,11 +172,25 @@ function desenharRanking() {
     ? campeoes.map((m) => el('div', {}, el('b', { textContent: mesPorExtenso(m.mes) }), ...m.podio.map((p) => el('span', { className: 'm' + p.pos }, el('i', { textContent: p.pos + 'º' }), `${p.nome} · ${p.xp.toLocaleString('pt-BR')} XP`))))
     : [el('p', { className: 'nota', textContent: 'Os primeiros campeões aparecem aqui quando o mês virar.' })]));
 }
+// Cartão de sala: ele inteiro é o botão. O valor é em fichas, então vai a ficha do Cai Dentro no lugar de cifrão.
+function bilhete(s, m, minha, gente, falta) {
+  const b = el('button', { className: 'bilhete' + (minha || (gente && !E?.fila) ? ' chama' : ''), disabled: !minha && (!!E?.fila || falta), onclick: () => (minha ? performance.now() - filaDesde > 700 && pedir('cancelar') : /* clique duplo não entra e sai */ comConta(() => pedir('mesa', { modo: m, entrada: s.entrada }))) });
+  b.title = `${s.nome}: você paga ${fichas(s.custo)}, se ganhar leva ${fichas(s.premio)} e +${s.xp} XP`;
+  b.setAttribute('aria-label', minha ? `Sair da fila da sala ${s.nome}` : `${gente ? 'Jogar agora' : 'Entrar'} na sala ${s.nome}, entrada ${fichas(s.entrada)}, taxa ${fichas(s.taxa)}`);
+  const pe = el('span', { className: 'b-pe' });
+  if (minha) { const t = el('span'); t.dataset.fila = ''; pe.append('Na fila ', t, ' · Sair'); }
+  else if (gente) pe.append(E?.fila || falta ? '1 esperando' : '1 esperando · Jogar');
+  else if (falta) pe.append('Faltam fichas');
+  else pe.dataset.sala = `${m}:${s.entrada}`;
+  b.append(el('span', { className: 'b-face' }, el('span', { className: 'b-cor' }), familiaDe(m) === 'truco' ? icone('par') : el('img', { src: '/img/sala-tacos.webp', alt: '', width: 600, height: 504 }),
+    el('span', { className: 'b-texto' }, el('small', { textContent: 'Entrada' }), el('strong', {}, el('img', { src: '/img/ficha.webp', alt: '', width: 160, height: 160 }), el('b', { textContent: fichas(s.entrada) })), el('span', { textContent: `Taxa ${fichas(s.taxa)}` })), pe));
+  return b;
+}
 function desenharMesas(m) {
   const f = familiaDe(m), lista = (E ?? P).mesas;
   $('familia').textContent = f === 'truco' ? 'Truco' : 'Sinuca';
   $('titulo-mesas').textContent = NOME[m];
-  $('faixa').className = 'faixa m-' + m; $('faixa-vivo').dataset.vivo = m;
+  if (!$('faixa-leque').src.includes(m)) $('faixa-leque').src = `/img/leque-${m}.webp`; $('faixa-vivo').dataset.vivo = m;
   $('modos').replaceChildren(...FAMILIA[f].map((x) => { const b = el('button', { textContent: NOME[x].replace(/^(Truco|Sinuca)( —)? /, ''), className: x === m ? 'ativo' : '', onclick: () => irPara(x) }); b.setAttribute('aria-pressed', x === m); return b; }));
   $('treinar').disabled = !!E?.fila;
   // A página é redesenhada a cada novidade; os cards só mudam quando algo neles muda.
@@ -185,26 +199,13 @@ function desenharMesas(m) {
   mesasNaTela = chave;
   const faixas = [...new Set(lista.map((s) => s.faixa))], tem = (s) => (E?.fila?.modo === m && E.fila.entrada === s.entrada) || salas()[`${m}:${s.entrada}`];
   $('niveis').replaceChildren(...['', ...faixas].map((x) => { const b = el('button', { className: x === nivel ? 'ativo' : '', textContent: x || 'Todas', onclick: () => { nivel = x; desenharMesas(m); } }); b.setAttribute('aria-pressed', x === nivel); return b; }));
-  const mostra = lista.filter((s) => !nivel || s.faixa === nivel), quentes = mostra.filter(tem);
-  const grupo = (titulo, resto, ss, classe = '') => el('section', { className: classe }, el('h2', {}, titulo, el('small', { textContent: resto })), el('div', { className: 'mesas' }, ...ss.map(card)));
-  const card = (s) => {
-    const minha = E?.fila?.modo === m && E.fila.entrada === s.entrada, gente = !minha && tem(s), falta = !!E && !E.fila && E.eu.saldo < s.custo;
-    const b = minha ? el('button', { className: 'claro', textContent: 'Sair da fila', onclick: () => pedir('cancelar') }) : el('button', { className: 'forte', textContent: gente ? 'Jogar' : 'Entrar', disabled: !!E?.fila || falta, onclick: () => comConta(() => pedir('mesa', { modo: m, entrada: s.entrada })) });
-    if (!minha) b.setAttribute('aria-label', `${gente ? 'Jogar agora' : 'Entrar'} na sala ${s.nome}, entrada ${fichas(s.entrada)}`);
-    const par = (t, v) => el('div', {}, el('span', { textContent: t }), el('b', { textContent: v }));
-    const estado = el('em', { className: minha || gente ? 'cheia' : falta ? 'falta' : '' }, minha ? 'Na fila ' : gente ? '1 esperando' : falta ? 'Faltam fichas' : '');
-    const vivo = el('span'); vivo.dataset.sala = `${m}:${s.entrada}`;
-    if (minha) { const t = el('span'); t.dataset.fila = ''; estado.append(t); }
-    estado.append(vivo);
-    return el('article', { className: `mesa s${s.n} f${faixas.indexOf(s.faixa) + 1}${minha || gente ? ' quente' : ''}` },
-      el('div', { className: 'cima' }, el('h3', { textContent: s.nome }), el('span', { textContent: 'Entrada' }), el('b', { textContent: fichas(s.entrada) }), icone('s' + s.n)),
-      el('div', { className: 'pares' }, par('Você paga', fichas(s.custo)), par('Se ganhar', fichas(s.premio)), par('XP', '+' + s.xp)),
-      el('div', { className: 'pe' }, estado, b));
-  };
-  $('mesas').replaceChildren(
-    ...(quentes.length ? [quentes.some((s) => salas()[`${m}:${s.entrada}`] && !(E?.fila?.modo === m && E.fila.entrada === s.entrada)) ? grupo('Tem gente esperando', 'Entre e jogue na hora', quentes, 'g-quente') : grupo('Você está na fila', 'Começa quando alguém entrar', quentes, 'g-quente')] : []),
-    ...faixas.map((f) => [f, mostra.filter((s) => s.faixa === f)]).filter(([, ss]) => ss.some((s) => !tem(s))).map(([f, ss]) => grupo(f, `de ${fichas(ss[0].entrada)} a ${fichas(ss.at(-1).entrada)} fichas`, ss.filter((s) => !tem(s)), 'g' + (faixas.indexOf(f) + 1))));
-  relogioDaFila();
+  const mostra = lista.filter((s) => !nivel || s.faixa === nivel);
+  // Cada sala fica sempre no mesmo lugar: a que tem gente esperando só acende.
+  $('mesas').replaceChildren(...faixas.map((x) => [x, mostra.filter((s) => s.faixa === x)]).filter(([, ss]) => ss.length).map(([x, ss]) => el('section', { className: `g2 cor${faixas.indexOf(x) + 1}` }, el('h2', { textContent: x }), el('div', { className: 'mesas' }, ...ss.map((s) => {
+    const minha = E?.fila?.modo === m && E.fila.entrada === s.entrada;
+    return bilhete(s, m, minha, !minha && !!tem(s), !!E && !E.fila && E.eu.saldo < s.custo);
+  })))));
+  relogioDaFila(); pintarVivos();
 }
 
 const bolinha = (j, id, extra = '') => { const n = el('span', { className: 'bolinha ' + extra }), c = corDaBola(j.modo, id); n.style.background = c.lista ? `linear-gradient(#fffdf6 24%,${c.cor} 24% 76%,#fffdf6 76%)` : `radial-gradient(circle at 35% 28%,#fff9,transparent 38%),${c.cor}`; return n; };
